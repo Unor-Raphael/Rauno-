@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rauno</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#000;color:#fff}
+header{position:sticky;top:0;background:#000;padding:16px;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.logo{font-size:30px;font-weight:bold;font-style:italic}
+button{background:#0095f6;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:bold}
+button.dark{background:#262626}input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #333;background:#121212;color:#fff}
+.wrap{max-width:520px;margin:auto;padding:16px}.card{border:1px solid #222;border-radius:16px;padding:16px;margin:16px 0}
+.post{border-bottom:1px solid #222;padding:16px 0}.post img{width:100%;border-radius:12px;margin-top:10px}
+.user{font-weight:bold}.muted{color:#aaa;font-size:14px}.hidden{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #222;display:flex;justify-content:space-around;padding:12px}
+nav button{background:none;font-size:22px}main{padding-bottom:80px}
+</style>
+</head>
+<body>
+<header><div class="logo">Rauno</div><button id="logout" class="dark hidden">Log out</button></header>
+<main class="wrap">
+<section id="auth" class="card">
+<h2>Welcome to Rauno</h2>
+<input id="username" placeholder="Username">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button id="signup" style="width:100%">Sign up</button>
+<p class="muted">Already have an account?</p>
+<button id="login" class="dark" style="width:100%">Log in</button>
+<p id="msg"></p>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<h3>Create post</h3>
+<input id="caption" placeholder="Write a caption...">
+<input id="photo" type="file" accept="image/*">
+<button id="postBtn" style="width:100%">Share post</button>
+<p id="postMsg"></p>
+</div>
+<h2>Home</h2>
+<div id="feed">Loading posts...</div>
+</section>
+</main>
+<nav id="nav" class="hidden"><button>⌂</button><button>⌕</button><button>＋</button><button>♡</button><button>○</button></nav>
+
+<script>
+const SUPABASE_URL="https://fcnsdnwzdopcjcokevfb.supabase.co";
+const SUPABASE_KEY="sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let me=null;
+
+async function check(){
+ const {data}=await db.auth.getUser();
+ me=data.user;
+ $("auth").classList.toggle("hidden",!!me);
+ $("app").classList.toggle("hidden",!me);
+ $("logout").classList.toggle("hidden",!me);
+ $("nav").classList.toggle("hidden",!me);
+ if(me) loadPosts();
+}
+$("signup").onclick=async()=>{
+ const {data,error}=await db.auth.signUp({email:$("email").value,password:$("password").value,options:{data:{username:$("username").value}}});
+ $("msg").textContent=error?error.message:"Account created. Now log in.";
+};
+$("login").onclick=async()=>{
+ const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+ if(error)$("msg").textContent=error.message; else check();
+};
+$("logout").onclick=async()=>{await db.auth.signOut();check();};
+
+$("postBtn").onclick=async()=>{
+ $("postMsg").textContent="Posting...";
+ let imageUrl="";
+ const file=$("photo").files[0];
+ if(file){
+   const path=me.id+"/"+Date.now()+"-"+file.name;
+   const up=await db.storage.from("posts").upload(path,file);
+   if(up.error){$("postMsg").textContent=up.error.message;return;}
+   imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+ }
+ const username=me.user_metadata?.username||me.email.split("@")[0];
+ const {error}=await db.from("posts").insert({user_id:me.id,username:username,caption:$("caption").value,image_url:imageUrl});
+ $("postMsg").textContent=error?error.message:"Posted!";
+ if(!error){$("caption").value="";$("photo").value="";loadPosts();}
+};
+
+async function loadPosts(){
+ const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
+ if(error){$("feed").textContent=error.message;return;}
+ $("feed").innerHTML=data.length?data.map(p=>`
+ <article class="post">
+  <div class="user">@${p.username||"rauno"}</div>
+  ${p.image_url?`<img src="${p.image_url}">`:""}
+  <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
+  <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
+ </article>`).join(""):"No posts yet. Create the first Rauno post.";
+}
+check();
+</script>
+</body>
+</html>
