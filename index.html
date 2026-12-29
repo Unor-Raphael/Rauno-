@@ -42,9 +42,8 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 <button id="signup" style="width:100%">Sign up</button>
 <p class="muted">Already have an account?</p>
 <button id="login" class="dark" style="width:100%">Log in</button>
-<p id="msg"></p>
+<p id="msg">Page loaded. Tap Log in.</p>
 </section>
-
 <section id="app" class="hidden">
 <div class="card">
 <h3>Create post</h3>
@@ -56,7 +55,6 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 <h2>Home</h2>
 <div id="feed">Loading posts...</div>
 </section>
-
 <section id="profile" class="hidden">
 <div class="profile-top">
 <div class="avatar" id="profileAvatar">R</div>
@@ -76,26 +74,25 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 </section>
 </main>
 <nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button>⌕</button><button onclick="showHome()">＋</button><button>♡</button><button onclick="showProfile()">○</button></nav>
-
 <script>
-const SUPABASE_URL="https://fcnsdnwzdopcjcokevfb.supabase.co";
-const SUPABASE_KEY="sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK";
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
+// Buttons work even if Supabase fails - so we know
+$("signup").onclick=()=>{ $("msg").textContent="Sign up tapped. Connecting..."; doSignup(); };
+$("login").onclick=()=>{ $("msg").textContent="Log in tapped. Connecting..."; doLogin(); };
+let db=null;
 let me=null;
+try{
+  if(!window.supabase){ $("msg").textContent="ERROR: Supabase did not load. Turn off VPN / Data Saver and reload."; }
+  else{
+    db=supabase.createClient("https://fcnsdnwzdopcjcokevfb.supabase.co","sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK");
+    check();
+  }
+}catch(e){ $("msg").textContent="ERROR: "+e.message; }
 function getUsername(){
   return localStorage.getItem("rauno_username") || (me && me.user_metadata && me.user_metadata.username) || (me ? me.email.split("@")[0] : "rauno");
 }
-function showHome(){
-  $("app").classList.remove("hidden");
-  $("profile").classList.add("hidden");
-  loadPosts();
-}
-function showProfile(){
-  $("app").classList.add("hidden");
-  $("profile").classList.remove("hidden");
-  loadProfile();
-}
+function showHome(){ $("app").classList.remove("hidden"); $("profile").classList.add("hidden"); loadPosts(); }
+function showProfile(){ $("app").classList.add("hidden"); $("profile").classList.remove("hidden"); loadProfile(); }
 async function check(){
   const {data}=await db.auth.getUser();
   me=data.user;
@@ -105,7 +102,8 @@ async function check(){
   $("nav").classList.toggle("hidden",!me);
   if(me) loadPosts();
 }
-$("signup").onclick=async()=>{
+async function doSignup(){
+  if(!db){ $("msg").textContent="Supabase not loaded yet. Reload page."; return; }
   const username=$("username").value.trim();
   const email=$("email").value.trim();
   const password=$("password").value;
@@ -113,13 +111,14 @@ $("signup").onclick=async()=>{
   if(username) localStorage.setItem("rauno_username",username);
   const {error}=await db.auth.signUp({email:email,password:password});
   $("msg").textContent=error?error.message:"Account created. Now log in.";
-};
-$("login").onclick=async()=>{
+}
+async function doLogin(){
+  if(!db){ $("msg").textContent="Supabase not loaded yet. Reload page."; return; }
   const username=$("username").value.trim();
   if(username) localStorage.setItem("rauno_username",username);
   const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
   if(error)$("msg").textContent=error.message; else check();
-};
+}
 $("logout").onclick=async()=>{await db.auth.signOut();check();};
 $("postBtn").onclick=async()=>{
   $("postMsg").textContent="Posting...";
@@ -171,9 +170,8 @@ async function loadPosts(){
 async function toggleLike(postId){
   const btn=document.getElementById("like-"+postId);
   const liked=btn.classList.contains("liked");
-  if(liked){
-    await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id);
-  } else {
+  if(liked){ await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id); }
+  else{
     const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
     if(error){alert(error.message);return;}
   }
@@ -190,4 +188,21 @@ async function addComment(postId){
 }
 async function loadProfile(){
   const username=getUsername();
-  $("profileName").textContent="@"+username
+  $("profileName").textContent="@"+username;
+  $("profileEmail").textContent=me.email;
+  $("profileAvatar").textContent=username.charAt(0).toUpperCase();
+  const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
+  const myPosts=data||[];
+  $("postCount").textContent=myPosts.length;
+  let totalLikes=0;
+  if(myPosts.length){
+    const ids=myPosts.map(p=>p.id);
+    const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids);
+    totalLikes=(likes||[]).length;
+  }
+  $("likeCount").textContent=totalLikes;
+  $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet.";
+}
+</script>
+</body>
+</html>
