@@ -84,6 +84,9 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let me=null;
 
+function getUsername(){
+  return localStorage.getItem("rauno_username") || (me && me.user_metadata && me.user_metadata.username) || (me ? me.email.split("@")[0] : "rauno");
+}
 function showHome(){
   $("app").classList.remove("hidden");
   $("profile").classList.add("hidden");
@@ -108,10 +111,13 @@ $("signup").onclick=async()=>{
   const email=$("email").value.trim();
   const password=$("password").value;
   if(!email||!password){$("msg").textContent="Enter email and password.";return;}
-  const {error}=await db.auth.signUp({email:email,password:password,options:{data:[STRIPPED]
+  if(username) localStorage.setItem("rauno_username",username);
+  const {error}=await db.auth.signUp({email:email,password:password});
   $("msg").textContent=error?error.message:"Account created. Now log in.";
 };
 $("login").onclick=async()=>{
+  const username=$("username").value.trim();
+  if(username) localStorage.setItem("rauno_username",username);
   const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
   if(error)$("msg").textContent=error.message; else check();
 };
@@ -127,8 +133,7 @@ $("postBtn").onclick=async()=>{
     if(up.error){$("postMsg").textContent=up.error.message;return;}
     imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
   }
-  const username=me.user_metadata?.username||me.email.split("@")[0];
-  const {error}=await db.from("posts").insert({user_id:me.id,username:username,caption:$("caption").value,image_url:imageUrl});
+  const {error}=await db.from("posts").insert({user_id:me.id,username:getUsername(),caption:$("caption").value,image_url:imageUrl});
   $("postMsg").textContent=error?error.message:"Posted!";
   if(!error){$("caption").value="";$("photo").value="";loadPosts();}
 };
@@ -154,60 +159,4 @@ async function loadPosts(){
     <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
     <div class="actions">
       <button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button>
-      <button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>
-    </div>
-    <div class="comments">
-      ${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}
-    </div>
-    <div class="comment-row">
-      <input id="cinput-${p.id}" placeholder="Add a comment...">
-      <button onclick="addComment('${p.id}')">Send</button>
-    </div>
-    <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
-  </article>`}).join("");
-}
-
-async function toggleLike(postId){
-  const btn=document.getElementById("like-"+postId);
-  const liked=btn.classList.contains("liked");
-  if(liked){
-    await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id);
-  } else {
-    const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
-    if(error){alert(error.message);return;}
-  }
-  loadPosts();
-}
-
-async function addComment(postId){
-  const input=document.getElementById("cinput-"+postId);
-  const content=input.value.trim();
-  if(!content) return;
-  const username=me.user_metadata?.username||me.email.split("@")[0];
-  const {error}=await db.from("post_comments").insert({post_id:postId,user_id:me.id,content:content,username:username});
-  if(error){alert(error.message);return;}
-  input.value="";
-  loadPosts();
-}
-
-async function loadProfile(){
-  const username=me.user_metadata?.username||me.email.split("@")[0];
-  $("profileName").textContent="@"+username;
-  $("profileEmail").textContent=me.email;
-  $("profileAvatar").textContent=username.charAt(0).toUpperCase();
-  const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
-  const myPosts=data||[];
-  $("postCount").textContent=myPosts.length;
-  let totalLikes=0;
-  if(myPosts.length){
-    const ids=myPosts.map(p=>p.id);
-    const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids);
-    totalLikes=(likes||[]).length;
-  }
-  $("likeCount").textContent=totalLikes;
-  $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet.";
-}
-check();
-</script>
-</body>
-</html>
+      <button class="dark" onclick
