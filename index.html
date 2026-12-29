@@ -16,6 +16,12 @@ button.dark{background:#262626}input{width:100%;padding:13px;margin:7px 0;border
 .user{font-weight:bold}.muted{color:#aaa;font-size:14px}.hidden{display:none}
 nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #222;display:flex;justify-content:space-around;padding:12px}
 nav button{background:none;font-size:22px}main{padding-bottom:80px}
+.actions{display:flex;gap:12px;margin-top:12px}
+.actions button{background:#262626;padding:8px 14px}
+.actions button.liked{background:#ff3040}
+.comments{margin-top:12px}.comment{font-size:14px;padding:6px 0;border-top:1px solid #111}
+.comment-row{display:flex;gap:8px}.comment-row input{flex:1}
+.comment-row button{padding:11px}
 </style>
 </head>
 <body>
@@ -91,13 +97,58 @@ $("postBtn").onclick=async()=>{
 async function loadPosts(){
  const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
  if(error){$("feed").textContent=error.message;return;}
- $("feed").innerHTML=data.length?data.map(p=>`
+ if(!data.length){$("feed").textContent="No posts yet. Create the first Rauno post.";return;}
+ const ids=data.map(p=>p.id);
+ const likes=await db.from("post_likes").select("post_id,user_id").in("post_id",ids);
+ const comments=await db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true});
+ const likeMap={}; const myLikes=new Set();
+ (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap[l.post_id]||0)+1; if(l.user_id===me.id) myLikes.add(l.post_id);});
+ const commentMap={};
+ (comments.data||[]).forEach(c=>{(commentMap[c.post_id]=commentMap[c.post_id]||[]).push(c);});
+ $("feed").innerHTML=data.map(p=>{
+  const cs=commentMap[p.id]||[];
+  const liked=myLikes.has(p.id);
+  return `
  <article class="post">
   <div class="user">@${p.username||"rauno"}</div>
   ${p.image_url?`<img src="${p.image_url}">`:""}
   <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
+  <div class="actions">
+    <button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button>
+    <button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>
+  </div>
+  <div class="comments" id="comments-${p.id}">
+    ${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}
+  </div>
+  <div class="comment-row">
+    <input id="cinput-${p.id}" placeholder="Add a comment...">
+    <button onclick="addComment('${p.id}')">Send</button>
+  </div>
   <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
- </article>`).join(""):"No posts yet. Create the first Rauno post.";
+ </article>`}).join("");
+}
+
+async function toggleLike(postId){
+ const btn=document.getElementById("like-"+postId);
+ const liked=btn.classList.contains("liked");
+ if(liked){
+   await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id);
+ } else {
+   const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
+   if(error){alert(error.message);return;}
+ }
+ loadPosts();
+}
+
+async function addComment(postId){
+ const input=document.getElementById("cinput-"+postId);
+ const content=input.value.trim();
+ if(!content) return;
+ const username=me.user_metadata?.username||me.email.split("@")[0];
+ const {error}=await db.from("post_comments").insert({post_id:postId,user_id:me.id,content:content,username:username});
+ if(error){alert(error.message);return;}
+ input.value="";
+ loadPosts();
 }
 check();
 </script>
