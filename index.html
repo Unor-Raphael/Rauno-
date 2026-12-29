@@ -69,7 +69,7 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 </div>
 </div>
 </div>
-<p id="profileBio" class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
+<p class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
 <button class="dark" style="width:100%" onclick="showHome()">Back to Home</button>
 <h3>My Posts</h3>
 <div id="myPosts" class="grid">Loading...</div>
@@ -95,46 +95,119 @@ function showProfile(){
   loadProfile();
 }
 async function check(){
- const {data}=await db.auth.getUser();
- me=data.user;
- $("auth").classList.toggle("hidden",!!me);
- $("app").classList.toggle("hidden",!me);
- $("logout").classList.toggle("hidden",!me);
- $("nav").classList.toggle("hidden",!me);
- if(me) loadPosts();
+  const {data}=await db.auth.getUser();
+  me=data.user;
+  $("auth").classList.toggle("hidden",!!me);
+  $("app").classList.toggle("hidden",!me);
+  $("logout").classList.toggle("hidden",!me);
+  $("nav").classList.toggle("hidden",!me);
+  if(me) loadPosts();
 }
 $("signup").onclick=async()=>{
- const {data,error}=await db.auth.signUp({email:$("email").value,password:$("password").value,options:{data:[STRIPPED]
- $("msg").textContent=error?error.message:"Account created. Now log in.";
+  const username=$("username").value.trim();
+  const email=$("email").value.trim();
+  const password=$("password").value;
+  if(!email||!password){$("msg").textContent="Enter email and password.";return;}
+  const {error}=await db.auth.signUp({email:email,password:password,options:{data:[STRIPPED]
+  $("msg").textContent=error?error.message:"Account created. Now log in.";
 };
 $("login").onclick=async()=>{
- const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
- if(error)$("msg").textContent=error.message; else check();
+  const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+  if(error)$("msg").textContent=error.message; else check();
 };
 $("logout").onclick=async()=>{await db.auth.signOut();check();};
 
 $("postBtn").onclick=async()=>{
- $("postMsg").textContent="Posting...";
- let imageUrl="";
- const file=$("photo").files[0];
- if(file){
-   const path=me.id+"/"+Date.now()+"-"+file.name;
-   const up=await db.storage.from("posts").upload(path,file);
-   if(up.error){$("postMsg").textContent=up.error.message;return;}
-   imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
- }
- const username=me.user_metadata?.username||me.email.split("@")[0];
- const {error}=await db.from("posts").insert({user_id:me.id,username:username,caption:$("caption").value,image_url:imageUrl});
- $("postMsg").textContent=error?error.message:"Posted!";
- if(!error){$("caption").value="";$("photo").value="";loadPosts();}
+  $("postMsg").textContent="Posting...";
+  let imageUrl="";
+  const file=$("photo").files[0];
+  if(file){
+    const path=me.id+"/"+Date.now()+"-"+file.name;
+    const up=await db.storage.from("posts").upload(path,file);
+    if(up.error){$("postMsg").textContent=up.error.message;return;}
+    imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+  }
+  const username=me.user_metadata?.username||me.email.split("@")[0];
+  const {error}=await db.from("posts").insert({user_id:me.id,username:username,caption:$("caption").value,image_url:imageUrl});
+  $("postMsg").textContent=error?error.message:"Posted!";
+  if(!error){$("caption").value="";$("photo").value="";loadPosts();}
 };
 
 async function loadPosts(){
- const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
- if(error){$("feed").textContent=error.message;return;}
- if(!data.length){$("feed").textContent="No posts yet. Create the first Rauno post.";return;}
- const ids=data.map(p=>p.id);
- const likes=await db.from("post_likes").select("post_id,user_id").in("post_id",ids);
- const comments=await db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true});
- const likeMap={}; const myLikes=new Set();
- (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap
+  const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
+  if(error){$("feed").textContent=error.message;return;}
+  if(!data.length){$("feed").textContent="No posts yet. Create the first Rauno post.";return;}
+  const ids=data.map(p=>p.id);
+  const likes=await db.from("post_likes").select("post_id,user_id").in("post_id",ids);
+  const comments=await db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true});
+  const likeMap={}; const myLikes=new Set();
+  (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap[l.post_id]||0)+1; if(l.user_id===me.id) myLikes.add(l.post_id);});
+  const commentMap={};
+  (comments.data||[]).forEach(c=>{(commentMap[c.post_id]=commentMap[c.post_id]||[]).push(c);});
+  $("feed").innerHTML=data.map(p=>{
+    const cs=commentMap[p.id]||[];
+    const liked=myLikes.has(p.id);
+    return `
+  <article class="post">
+    <div class="user" style="cursor:pointer" onclick="showProfile()">@${p.username||"rauno"}</div>
+    ${p.image_url?`<img src="${p.image_url}">`:""}
+    <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
+    <div class="actions">
+      <button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button>
+      <button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>
+    </div>
+    <div class="comments">
+      ${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}
+    </div>
+    <div class="comment-row">
+      <input id="cinput-${p.id}" placeholder="Add a comment...">
+      <button onclick="addComment('${p.id}')">Send</button>
+    </div>
+    <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
+  </article>`}).join("");
+}
+
+async function toggleLike(postId){
+  const btn=document.getElementById("like-"+postId);
+  const liked=btn.classList.contains("liked");
+  if(liked){
+    await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id);
+  } else {
+    const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
+    if(error){alert(error.message);return;}
+  }
+  loadPosts();
+}
+
+async function addComment(postId){
+  const input=document.getElementById("cinput-"+postId);
+  const content=input.value.trim();
+  if(!content) return;
+  const username=me.user_metadata?.username||me.email.split("@")[0];
+  const {error}=await db.from("post_comments").insert({post_id:postId,user_id:me.id,content:content,username:username});
+  if(error){alert(error.message);return;}
+  input.value="";
+  loadPosts();
+}
+
+async function loadProfile(){
+  const username=me.user_metadata?.username||me.email.split("@")[0];
+  $("profileName").textContent="@"+username;
+  $("profileEmail").textContent=me.email;
+  $("profileAvatar").textContent=username.charAt(0).toUpperCase();
+  const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
+  const myPosts=data||[];
+  $("postCount").textContent=myPosts.length;
+  let totalLikes=0;
+  if(myPosts.length){
+    const ids=myPosts.map(p=>p.id);
+    const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids);
+    totalLikes=(likes||[]).length;
+  }
+  $("likeCount").textContent=totalLikes;
+  $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet.";
+}
+check();
+</script>
+</body>
+</html>
