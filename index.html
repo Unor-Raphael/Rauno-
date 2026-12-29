@@ -22,6 +22,13 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 .comments{margin-top:12px}.comment{font-size:14px;padding:6px 0;border-top:1px solid #111}
 .comment-row{display:flex;gap:8px}.comment-row input{flex:1}
 .comment-row button{padding:11px}
+.avatar{width:80px;height:80px;border-radius:50%;background:#262626;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold}
+.profile-top{display:flex;gap:16px;align-items:center}
+.profile-stats{display:flex;gap:18px;text-align:center}
+.profile-stats b{display:block;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:16px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+.grid .noimg{aspect-ratio:1;background:#1a1a1a;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:8px;font-size:12px;color:#aaa;text-align:center}
 </style>
 </head>
 <body>
@@ -49,8 +56,26 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 <h2>Home</h2>
 <div id="feed">Loading posts...</div>
 </section>
+
+<section id="profile" class="hidden">
+<div class="profile-top">
+<div class="avatar" id="profileAvatar">R</div>
+<div>
+<div class="user" id="profileName">@user</div>
+<div class="muted" id="profileEmail"></div>
+<div class="profile-stats" style="margin-top:10px">
+<div><b id="postCount">0</b>Posts</div>
+<div><b id="likeCount">0</b>Likes</div>
+</div>
+</div>
+</div>
+<p id="profileBio" class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
+<button class="dark" style="width:100%" onclick="showHome()">Back to Home</button>
+<h3>My Posts</h3>
+<div id="myPosts" class="grid">Loading...</div>
+</section>
 </main>
-<nav id="nav" class="hidden"><button>⌂</button><button>⌕</button><button>＋</button><button>♡</button><button>○</button></nav>
+<nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button>⌕</button><button onclick="showHome()">＋</button><button>♡</button><button onclick="showProfile()">○</button></nav>
 
 <script>
 const SUPABASE_URL="https://fcnsdnwzdopcjcokevfb.supabase.co";
@@ -59,6 +84,16 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let me=null;
 
+function showHome(){
+  $("app").classList.remove("hidden");
+  $("profile").classList.add("hidden");
+  loadPosts();
+}
+function showProfile(){
+  $("app").classList.add("hidden");
+  $("profile").classList.remove("hidden");
+  loadProfile();
+}
 async function check(){
  const {data}=await db.auth.getUser();
  me=data.user;
@@ -69,7 +104,7 @@ async function check(){
  if(me) loadPosts();
 }
 $("signup").onclick=async()=>{
- const {data,error}=await db.auth.signUp({email:$("email").value,password:$("password").value,options:{data:{username:$("username").value}}});
+ const {data,error}=await db.auth.signUp({email:$("email").value,password:$("password").value,options:{data:[STRIPPED]
  $("msg").textContent=error?error.message:"Account created. Now log in.";
 };
 $("login").onclick=async()=>{
@@ -102,55 +137,4 @@ async function loadPosts(){
  const likes=await db.from("post_likes").select("post_id,user_id").in("post_id",ids);
  const comments=await db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true});
  const likeMap={}; const myLikes=new Set();
- (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap[l.post_id]||0)+1; if(l.user_id===me.id) myLikes.add(l.post_id);});
- const commentMap={};
- (comments.data||[]).forEach(c=>{(commentMap[c.post_id]=commentMap[c.post_id]||[]).push(c);});
- $("feed").innerHTML=data.map(p=>{
-  const cs=commentMap[p.id]||[];
-  const liked=myLikes.has(p.id);
-  return `
- <article class="post">
-  <div class="user">@${p.username||"rauno"}</div>
-  ${p.image_url?`<img src="${p.image_url}">`:""}
-  <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
-  <div class="actions">
-    <button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button>
-    <button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>
-  </div>
-  <div class="comments" id="comments-${p.id}">
-    ${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}
-  </div>
-  <div class="comment-row">
-    <input id="cinput-${p.id}" placeholder="Add a comment...">
-    <button onclick="addComment('${p.id}')">Send</button>
-  </div>
-  <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
- </article>`}).join("");
-}
-
-async function toggleLike(postId){
- const btn=document.getElementById("like-"+postId);
- const liked=btn.classList.contains("liked");
- if(liked){
-   await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id);
- } else {
-   const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
-   if(error){alert(error.message);return;}
- }
- loadPosts();
-}
-
-async function addComment(postId){
- const input=document.getElementById("cinput-"+postId);
- const content=input.value.trim();
- if(!content) return;
- const username=me.user_metadata?.username||me.email.split("@")[0];
- const {error}=await db.from("post_comments").insert({post_id:postId,user_id:me.id,content:content,username:username});
- if(error){alert(error.message);return;}
- input.value="";
- loadPosts();
-}
-check();
-</script>
-</body>
-</html>
+ (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap
