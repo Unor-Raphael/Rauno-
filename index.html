@@ -26,7 +26,6 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 .search-row{display:flex;gap:8px}.search-row input{flex:1}
 .search-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #222}.search-user .avatar{width:50px;height:50px;font-size:20px}.search-user .info{flex:1}.follow-btn{padding:8px 14px}.follow-btn.following{background:#262626}
 .stories{display:flex;gap:14px;overflow-x:auto;padding:12px 0}.story{text-align:center;min-width:68px;cursor:pointer}.story .avatar{width:64px;height:64px;margin:auto;border:3px solid #ff3040;font-size:24px}.story .avatar.me{border-color:#0095f6}.story span{font-size:12px}
-.story-view{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.story-view img{max-width:100%;max-height:70vh;border-radius:12px}.story-view button{margin-top:12px;width:100%;max-width:320px}
 .dm-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #222;cursor:pointer}.dm-user .avatar{width:50px;height:50px;font-size:20px}.dm-user .info{flex:1}
 .chat-box{height:300px;overflow-y:auto;border:1px solid #222;border-radius:12px;padding:12px;margin:12px 0}.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%}.msg.me{background:#0095f6;margin-left:auto}.msg.them{background:#262626}
 .notif{padding:12px 0;border-bottom:1px solid #222}
@@ -54,7 +53,6 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 </section>
 </main>
 <nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button onclick="showSearch()">⌕</button><button onclick="showHome()">＋</button><button onclick="showDM()">✉️</button><button onclick="showNotifs()">♡</button><button onclick="showProfile()">○</button></nav>
-<div id="storyView" class="story-view hidden"><h3 id="storyUser">@user</h3><img id="storyImg"><p id="storyTime" class="muted"></p><button onclick="closeStory()">Close Story</button><button class="dark" onclick="closeStory()">✕ Tap Here To Close</button></div>
 <script>
 const $=id=>document.getElementById(id);
 $("signup").onclick=()=>{ $("msg").textContent="Sign up tapped. Connecting..."; doSignup(); };
@@ -95,8 +93,7 @@ async function addStory(){
   const {error}=await db.from("stories").insert({user_id:me.id,username:getUsername(),image_url:url});
   $("storyMsg").textContent=error?error.message:"Story shared!"; if(!error){$("storyPhoto").value="";loadStories();}
 }
-function openStoryIdx(i){ const s=storiesList[i]; if(!s||!s.image_url){ alert("This story has no image."); return; } $("storyUser").textContent="@"+(s.username||"user"); $("storyImg").src=s.image_url; $("storyTime").textContent=new Date(s.created_at).toLocaleString(); $("storyView").classList.remove("hidden"); }
-function closeStory(){ $("storyView").classList.add("hidden"); $("storyImg").src=""; }
+function openStoryIdx(i){ const s=storiesList[i]; if(!s||!s.image_url){ alert("This story has no image."); return; } window.open(s.image_url,"_blank"); }
 async function loadPosts(){
   const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
   if(error){$("feed").textContent=error.message;return;}
