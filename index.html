@@ -26,31 +26,25 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 .search-row{display:flex;gap:8px}.search-row input{flex:1}
 .search-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #222}.search-user .avatar{width:50px;height:50px;font-size:20px}.search-user .info{flex:1}.follow-btn{padding:8px 14px}.follow-btn.following{background:#262626}
 .stories{display:flex;gap:14px;overflow-x:auto;padding:12px 0}.story{text-align:center;min-width:68px;cursor:pointer}.story .avatar{width:64px;height:64px;margin:auto;border:3px solid #ff3040;font-size:24px}.story .avatar.me{border-color:#0095f6}.story span{font-size:12px}
-.story-view{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.story-view img{max-width:100%;max-height:75vh;border-radius:12px}.story-view button{margin-top:16px}
+.story-view{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.story-view img{max-width:100%;max-height:70vh;border-radius:12px}.story-view button{margin-top:12px;width:100%;max-width:320px}
 .dm-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #222;cursor:pointer}.dm-user .avatar{width:50px;height:50px;font-size:20px}.dm-user .info{flex:1}
 .chat-box{height:300px;overflow-y:auto;border:1px solid #222;border-radius:12px;padding:12px;margin:12px 0}.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%}.msg.me{background:#0095f6;margin-left:auto}.msg.them{background:#262626}
-.notif{padding:12px 0;border-bottom:1px solid #222}.notif b{color:#fff}
+.notif{padding:12px 0;border-bottom:1px solid #222}
 </style>
 </head>
 <body>
 <header><div class="logo">Rauno</div><button id="logout" class="dark hidden">Log out</button></header>
 <main class="wrap">
 <section id="auth" class="card"><h2>Welcome to Rauno</h2><input id="username" placeholder="Username"><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password"><button id="signup" style="width:100%">Sign up</button><p class="muted">Already have an account?</p><button id="login" class="dark" style="width:100%">Log in</button><p id="msg">Page loaded. Tap Log in.</p></section>
-
 <section id="app" class="hidden">
 <div class="stories" id="storiesBar"></div>
 <div class="card"><h3>Create post</h3><input id="caption" placeholder="Write a caption..."><input id="photo" type="file" accept="image/*"><button id="postBtn" style="width:100%">Share post</button><p id="postMsg"></p></div>
 <div class="card"><h3>Add Story (24h)</h3><input id="storyPhoto" type="file" accept="image/*"><button onclick="addStory()" style="width:100%">Share Story</button><p id="storyMsg"></p></div>
 <h2>Home</h2><div id="feed">Loading posts...</div>
 </section>
-
 <section id="searchPage" class="hidden"><h2>Search</h2><div class="search-row"><input id="searchInput" placeholder="Search @username..."><button onclick="doSearch()">Search</button></div><p id="searchMsg" class="muted">Search for people by username.</p><div id="searchResults"></div></section>
-
-<section id="dmPage" class="hidden"><h2>Messages</h2><p class="muted">Tap a user to chat.</p><div id="dmList">Loading...</div>
-<div id="chatBox" class="hidden"><h3 id="chatWith">@user</h3><div class="chat-box" id="chatMessages"></div><div class="search-row"><input id="chatInput" placeholder="Message..."><button onclick="sendMessage()">Send</button></div><button class="dark" style="width:100%;margin-top:8px" onclick="closeChat()">Back to Messages</button></div></section>
-
+<section id="dmPage" class="hidden"><h2>Messages</h2><p class="muted">Tap a user to chat.</p><div id="dmList">Loading...</div><div id="chatBox" class="hidden"><h3 id="chatWith">@user</h3><div class="chat-box" id="chatMessages"></div><div class="search-row"><input id="chatInput" placeholder="Message..."><button onclick="sendMessage()">Send</button></div><button class="dark" style="width:100%;margin-top:8px" onclick="closeChat()">Back to Messages</button></div></section>
 <section id="notifPage" class="hidden"><h2>Notifications</h2><button onclick="loadNotifs()" class="dark" style="width:100%">Refresh</button><div id="notifList" style="margin-top:12px">Loading...</div></section>
-
 <section id="profile" class="hidden">
 <div class="profile-top"><div class="avatar" id="profileAvatar">R</div><div><div class="user" id="profileName">@user</div><div class="muted" id="profileEmail"></div><div class="profile-stats" style="margin-top:10px"><div><b id="postCount">0</b>Posts</div><div><b id="followerCount">0</b>Followers</div><div><b id="followingCount">0</b>Following</div><div><b id="likeCount">0</b>Likes</div></div></div></div>
 <p id="profileBio" class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
@@ -60,7 +54,7 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 </section>
 </main>
 <nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button onclick="showSearch()">⌕</button><button onclick="showHome()">＋</button><button onclick="showDM()">✉️</button><button onclick="showNotifs()">♡</button><button onclick="showProfile()">○</button></nav>
-<div id="storyView" class="story-view hidden"><h3 id="storyUser">@user</h3><img id="storyImg"><p id="storyTime" class="muted"></p><button onclick="closeStory()">Close Story</button></div>
+<div id="storyView" class="story-view hidden" onclick="closeStory()"><h3 id="storyUser">@user</h3><img id="storyImg" onclick="event.stopPropagation()"><p id="storyTime" class="muted"></p><button onclick="closeStory()">Close Story</button><button class="dark" onclick="closeStory()">✕ Tap Here To Close</button></div>
 <script>
 const $=id=>document.getElementById(id);
 $("signup").onclick=()=>{ $("msg").textContent="Sign up tapped. Connecting..."; doSignup(); };
@@ -85,9 +79,9 @@ $("logout").onclick=async()=>{await db.auth.signOut();check();};
 $("postBtn").onclick=async()=>{ $("postMsg").textContent="Posting..."; let imageUrl=""; const file=$("photo").files[0]; if(file){ const path=me.id+"/"+Date.now()+"-"+file.name; const up=await db.storage.from("posts").upload(path,file); if(up.error){$("postMsg").textContent=up.error.message;return;} imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl; } const {error}=await db.from("posts").insert({user_id:me.id,username:getUsername(),caption:$("caption").value,image_url:imageUrl}); $("postMsg").textContent=error?error.message:"Posted!"; if(!error){$("caption").value="";$("photo").value="";loadPosts();} };
 async function loadStories(){
   const {data}=await db.from("stories").select("*").order("created_at",{ascending:false});
-  const now=Date.now(); const valid=(data||[]).filter(s=> now - new Date(s.created_at).getTime() < 24*60*60*1000);
+  const now=Date.now(); const valid=(data||[]).filter(s=> s.image_url && s.image_url.length>10 && now - new Date(s.created_at).getTime() < 24*60*60*1000);
   let html=`<div class="story" onclick="document.getElementById('storyPhoto').focus()"><div class="avatar me">+</div><span>Your Story</span></div>`;
-  html+=valid.map(s=>`<div class="story" onclick="openStory('${s.image_url}','${s.username||"user"}','${s.created_at}')"><div class="avatar">${(s.username||"U").charAt(0).toUpperCase()}</div><span>@${s.username||"user"}</span></div>`).join("");
+  html+=valid.map(s=>`<div class="story" onclick="openStory('${s.image_url}','${(s.username||"user").replace(/'/g,"")}','${s.created_at}')"><div class="avatar">${(s.username||"U").charAt(0).toUpperCase()}</div><span>@${s.username||"user"}</span></div>`).join("");
   if(!valid.length) html+=`<div class="muted" style="align-self:center">No stories yet. Be first!</div>`;
   $("storiesBar").innerHTML=html;
 }
@@ -101,8 +95,8 @@ async function addStory(){
   const {error}=await db.from("stories").insert({user_id:me.id,username:getUsername(),image_url:url});
   $("storyMsg").textContent=error?error.message:"Story shared!"; if(!error){$("storyPhoto").value="";loadStories();}
 }
-function openStory(url,name,time){ $("storyUser").textContent="@"+name; $("storyImg").src=url; $("storyTime").textContent=new Date(time).toLocaleString(); $("storyView").classList.remove("hidden"); }
-function closeStory(){ $("storyView").classList.add("hidden"); }
+function openStory(url,name,time){ if(!url||url.length<10){ alert("This story has no image."); return; } $("storyUser").textContent="@"+name; $("storyImg").src=url; $("storyTime").textContent=new Date(time).toLocaleString(); $("storyView").classList.remove("hidden"); }
+function closeStory(){ $("storyView").classList.add("hidden"); $("storyImg").src=""; }
 async function loadPosts(){
   const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
   if(error){$("feed").textContent=error.message;return;}
@@ -121,41 +115,12 @@ async function toggleFollow(userId,btn){ if(userId===me.id) return; if(myFollowi
 async function doSearch(){ const q=$("searchInput").value.trim().toLowerCase(); if(!q){$("searchMsg").textContent="Type a username to search.";return;} $("searchMsg").textContent="Searching..."; const {data,error}=await db.from("posts").select("user_id,username").order("created_at",{ascending:false}); if(error){$("searchMsg").textContent=error.message;return;} const seen=new Map(); (data||[]).forEach(p=>{ if(!seen.has(p.user_id) && p.username && p.username.toLowerCase().includes(q)) seen.set(p.user_id,p.username); }); if(getUsername().toLowerCase().includes(q) && !seen.has(me.id)) seen.set(me.id,getUsername()); if(!seen.size){$("searchMsg").textContent="No users found for @"+q;$("searchResults").innerHTML="";return;} $("searchMsg").textContent=seen.size+" user(s) found"; $("searchResults").innerHTML=[...seen.entries()].map(([id,name])=>{ const isMe=id===me.id; const following=myFollowing.has(id); return `<div class="search-user"><div class="avatar">${name.charAt(0).toUpperCase()}</div><div class="info"><div class="user">@${name}</div><div class="muted">${isMe?"You":"Rauno user"}</div></div>${isMe?"":`<button class="follow-btn ${following?"following":""}" onclick="toggleFollow('${id}',this)">${following?"Following":"Follow"}</button><button class="dark" onclick="openChat('${id}','${name}')">Message</button>`}</div>`; }).join(""); }
 async function saveProfile(){ const bio=$("editBio").value.trim(); if(bio) localStorage.setItem("rauno_bio",bio); const file=$("editAvatar").files[0]; if(file){ const reader=new FileReader(); reader.onload=()=>{ localStorage.setItem("rauno_avatar",reader.result); loadProfile(); $("editMsg").textContent="Profile saved!"; }; reader.readAsDataURL(file); } else { loadProfile(); $("editMsg").textContent="Profile saved!"; } }
 async function loadProfile(){ const username=getUsername(); const avatar=getAvatar(); $("profileName").textContent="@"+username; $("profileEmail").textContent=me.email; $("profileAvatar").innerHTML=avatar?`<img src="${avatar}">`:username.charAt(0).toUpperCase(); $("profileBio").textContent=getBio(); const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false}); const myPosts=data||[]; $("postCount").textContent=myPosts.length; let totalLikes=0; if(myPosts.length){ const ids=myPosts.map(p=>p.id); const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids); totalLikes=(likes||[]).length; } $("likeCount").textContent=totalLikes; const {data:followers}=await db.from("follows").select("id").eq("following_id",me.id); const {data:following}=await db.from("follows").select("id").eq("follower_id",me.id); $("followerCount").textContent=(followers||[]).length; $("followingCount").textContent=(following||[]).length; $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet."; }
-// --- DMs ---
-async function loadDMList(){
-  const {data}=await db.from("posts").select("user_id,username").order("created_at",{ascending:false});
-  const seen=new Map(); (data||[]).forEach(p=>{ if(p.user_id!==me.id && !seen.has(p.user_id)) seen.set(p.user_id,p.username); });
-  if(!seen.size){$("dmList").innerHTML="No users yet. Make a post or wait for someone else to join.";return;}
-  $("dmList").innerHTML=[...seen.entries()].map(([id,name])=>`<div class="dm-user" onclick="openChat('${id}','${name}')"><div class="avatar">${name.charAt(0).toUpperCase()}</div><div class="info"><div class="user">@${name}</div><div class="muted">Tap to chat</div></div><button>›</button></div>`).join("");
-}
+async function loadDMList(){ const {data}=await db.from("posts").select("user_id,username").order("created_at",{ascending:false}); const seen=new Map(); (data||[]).forEach(p=>{ if(p.user_id!==me.id && !seen.has(p.user_id)) seen.set(p.user_id,p.username); }); if(!seen.size){$("dmList").innerHTML="No users yet. Make a post or wait for someone else to join.";return;} $("dmList").innerHTML=[...seen.entries()].map(([id,name])=>`<div class="dm-user" onclick="openChat('${id}','${name}')"><div class="avatar">${name.charAt(0).toUpperCase()}</div><div class="info"><div class="user">@${name}</div><div class="muted">Tap to chat</div></div><button>›</button></div>`).join(""); }
 function openChat(userId,name){ currentChatId=userId; currentChatName=name; $("dmList").classList.add("hidden"); $("chatBox").classList.remove("hidden"); $("chatWith").textContent="Chat with @"+name; loadChat(); }
 function closeChat(){ currentChatId=null; $("chatBox").classList.add("hidden"); $("dmList").classList.remove("hidden"); loadDMList(); }
-async function loadChat(){
-  const {data}=await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${currentChatId}),and(sender_id.eq.${currentChatId},receiver_id.eq.${me.id})`).order("created_at",{ascending:true});
-  const msgs=data||[];
-  $("chatMessages").innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.sender_id===me.id?"me":"them"}">${m.content}</div>`).join(""):"<p class='muted'>No messages yet. Say hi!</p>";
-  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
-}
-async function sendMessage(){
-  const input=$("chatInput"); const content=input.value.trim(); if(!content||!currentChatId) return;
-  const {error}=await db.from("messages").insert({sender_id:me.id,receiver_id:currentChatId,content:content});
-  if(error){alert(error.message);return;} input.value=""; loadChat();
-}
-// --- Notifications ---
-async function loadNotifs(){
-  const {data:myPosts}=await db.from("posts").select("id,caption").eq("user_id",me.id);
-  const ids=(myPosts||[]).map(p=>p.id);
-  let html="";
-  const {data:followers}=await db.from("follows").select("*").eq("following_id",me.id).order("created_at",{ascending:false});
-  (followers||[]).forEach(f=>{ html+=`<div class="notif">👤 Someone started following you <span class="muted">${new Date(f.created_at).toLocaleString()}</span></div>`; });
-  if(ids.length){
-    const {data:likes}=await db.from("post_likes").select("*").in("post_id",ids).neq("user_id",me.id).order("created_at",{ascending:false});
-    const {data:comments}=await db.from("post_comments").select("*").in("post_id",ids).neq("user_id",me.id).order("created_at",{ascending:false});
-    (likes||[]).forEach(l=>{ html+=`<div class="notif">♥ Someone liked your post <span class="muted">${new Date(l.created_at).toLocaleString()}</span></div>`; });
-    (comments||[]).forEach(c=>{ html+=`<div class="notif">💬 <b>@${c.username||"user"}</b> commented: "${c.content}" <span class="muted">${new Date(c.created_at).toLocaleString()}</span></div>`; });
-  }
-  $("notifList").innerHTML=html||"No notifications yet. When someone likes, comments or follows you, it will show here.";
-}
+async function loadChat(){ const {data}=await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${currentChatId}),and(sender_id.eq.${currentChatId},receiver_id.eq.${me.id})`).order("created_at",{ascending:true}); const msgs=data||[]; $("chatMessages").innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.sender_id===me.id?"me":"them"}">${m.content}</div>`).join(""):"<p class='muted'>No messages yet. Say hi!</p>"; $("chatMessages").scrollTop=$("chatMessages").scrollHeight; }
+async function sendMessage(){ const input=$("chatInput"); const content=input.value.trim(); if(!content||!currentChatId) return; const {error}=await db.from("messages").insert({sender_id:me.id,receiver_id:currentChatId,content:content}); if(error){alert(error.message);return;} input.value=""; loadChat(); }
+async function loadNotifs(){ const {data:myPosts}=await db.from("posts").select("id,caption").eq("user_id",me.id); const ids=(myPosts||[]).map(p=>p.id); let html=""; const {data:followers}=await db.from("follows").select("*").eq("following_id",me.id).order("created_at",{ascending:false}); (followers||[]).forEach(f=>{ html+=`<div class="notif">👤 Someone started following you <span class="muted">${new Date(f.created_at).toLocaleString()}</span></div>`; }); if(ids.length){ const {data:likes}=await db.from("post_likes").select("*").in("post_id",ids).neq("user_id",me.id).order("created_at",{ascending:false}); const {data:comments}=await db.from("post_comments").select("*").in("post_id",ids).neq("user_id",me.id).order("created_at",{ascending:false}); (likes||[]).forEach(l=>{ html+=`<div class="notif">♥ Someone liked your post <span class="muted">${new Date(l.created_at).toLocaleString()}</span></div>`; }); (comments||[]).forEach(c=>{ html+=`<div class="notif">💬 <b>@${c.username||"user"}</b> commented: "${c.content}" <span class="muted">${new Date(c.created_at).toLocaleString()}</span></div>`; }); } $("notifList").innerHTML=html||"No notifications yet. When someone likes, comments or follows you, it will show here."; }
 </script>
 </body>
 </html>
