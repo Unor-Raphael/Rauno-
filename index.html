@@ -54,12 +54,12 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 </section>
 </main>
 <nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button onclick="showSearch()">⌕</button><button onclick="showHome()">＋</button><button onclick="showDM()">✉️</button><button onclick="showNotifs()">♡</button><button onclick="showProfile()">○</button></nav>
-<div id="storyView" class="story-view hidden" onclick="closeStory()"><h3 id="storyUser">@user</h3><img id="storyImg" onclick="event.stopPropagation()"><p id="storyTime" class="muted"></p><button onclick="closeStory()">Close Story</button><button class="dark" onclick="closeStory()">✕ Tap Here To Close</button></div>
+<div id="storyView" class="story-view hidden"><h3 id="storyUser">@user</h3><img id="storyImg"><p id="storyTime" class="muted"></p><button onclick="closeStory()">Close Story</button><button class="dark" onclick="closeStory()">✕ Tap Here To Close</button></div>
 <script>
 const $=id=>document.getElementById(id);
 $("signup").onclick=()=>{ $("msg").textContent="Sign up tapped. Connecting..."; doSignup(); };
 $("login").onclick=()=>{ $("msg").textContent="Log in tapped. Connecting..."; doLogin(); };
-let db=null; let me=null; let myFollowing=new Set(); let currentChatId=null; let currentChatName="";
+let db=null; let me=null; let myFollowing=new Set(); let currentChatId=null; let storiesList=[];
 try{ if(!window.supabase){ $("msg").textContent="ERROR: Supabase did not load. Reload."; } else{ db=supabase.createClient("https://fcnsdnwzdopcjcokevfb.supabase.co","sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK"); check(); } }catch(e){ $("msg").textContent="ERROR: "+e.message; }
 function getUsername(){ return localStorage.getItem("rauno_username") || (me && me.user_metadata && me.user_metadata.username) || (me ? me.email.split("@")[0] : "rauno"); }
 function getBio(){ return localStorage.getItem("rauno_bio") || "Welcome to my Rauno profile."; }
@@ -79,10 +79,10 @@ $("logout").onclick=async()=>{await db.auth.signOut();check();};
 $("postBtn").onclick=async()=>{ $("postMsg").textContent="Posting..."; let imageUrl=""; const file=$("photo").files[0]; if(file){ const path=me.id+"/"+Date.now()+"-"+file.name; const up=await db.storage.from("posts").upload(path,file); if(up.error){$("postMsg").textContent=up.error.message;return;} imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl; } const {error}=await db.from("posts").insert({user_id:me.id,username:getUsername(),caption:$("caption").value,image_url:imageUrl}); $("postMsg").textContent=error?error.message:"Posted!"; if(!error){$("caption").value="";$("photo").value="";loadPosts();} };
 async function loadStories(){
   const {data}=await db.from("stories").select("*").order("created_at",{ascending:false});
-  const now=Date.now(); const valid=(data||[]).filter(s=> s.image_url && s.image_url.length>10 && now - new Date(s.created_at).getTime() < 24*60*60*1000);
-  let html=`<div class="story" onclick="document.getElementById('storyPhoto').focus()"><div class="avatar me">+</div><span>Your Story</span></div>`;
-  html+=valid.map(s=>`<div class="story" onclick="openStory('${s.image_url}','${(s.username||"user").replace(/'/g,"")}','${s.created_at}')"><div class="avatar">${(s.username||"U").charAt(0).toUpperCase()}</div><span>@${s.username||"user"}</span></div>`).join("");
-  if(!valid.length) html+=`<div class="muted" style="align-self:center">No stories yet. Be first!</div>`;
+  const now=Date.now(); storiesList=(data||[]).filter(s=> s.image_url && s.image_url.length>10 && now - new Date(s.created_at).getTime() < 24*60*60*1000);
+  let html=`<div class="story"><div class="avatar me">+</div><span>Your Story</span></div>`;
+  html+=storiesList.map((s,i)=>`<div class="story" onclick="openStoryIdx(${i})"><div class="avatar">${(s.username||"U").charAt(0).toUpperCase()}</div><span>@${s.username||"user"}</span></div>`).join("");
+  if(!storiesList.length) html+=`<div class="muted" style="align-self:center">No stories yet. Be first!</div>`;
   $("storiesBar").innerHTML=html;
 }
 async function addStory(){
@@ -95,7 +95,7 @@ async function addStory(){
   const {error}=await db.from("stories").insert({user_id:me.id,username:getUsername(),image_url:url});
   $("storyMsg").textContent=error?error.message:"Story shared!"; if(!error){$("storyPhoto").value="";loadStories();}
 }
-function openStory(url,name,time){ if(!url||url.length<10){ alert("This story has no image."); return; } $("storyUser").textContent="@"+name; $("storyImg").src=url; $("storyTime").textContent=new Date(time).toLocaleString(); $("storyView").classList.remove("hidden"); }
+function openStoryIdx(i){ const s=storiesList[i]; if(!s||!s.image_url){ alert("This story has no image."); return; } $("storyUser").textContent="@"+(s.username||"user"); $("storyImg").src=s.image_url; $("storyTime").textContent=new Date(s.created_at).toLocaleString(); $("storyView").classList.remove("hidden"); }
 function closeStory(){ $("storyView").classList.add("hidden"); $("storyImg").src=""; }
 async function loadPosts(){
   const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
@@ -116,7 +116,7 @@ async function doSearch(){ const q=$("searchInput").value.trim().toLowerCase(); 
 async function saveProfile(){ const bio=$("editBio").value.trim(); if(bio) localStorage.setItem("rauno_bio",bio); const file=$("editAvatar").files[0]; if(file){ const reader=new FileReader(); reader.onload=()=>{ localStorage.setItem("rauno_avatar",reader.result); loadProfile(); $("editMsg").textContent="Profile saved!"; }; reader.readAsDataURL(file); } else { loadProfile(); $("editMsg").textContent="Profile saved!"; } }
 async function loadProfile(){ const username=getUsername(); const avatar=getAvatar(); $("profileName").textContent="@"+username; $("profileEmail").textContent=me.email; $("profileAvatar").innerHTML=avatar?`<img src="${avatar}">`:username.charAt(0).toUpperCase(); $("profileBio").textContent=getBio(); const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false}); const myPosts=data||[]; $("postCount").textContent=myPosts.length; let totalLikes=0; if(myPosts.length){ const ids=myPosts.map(p=>p.id); const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids); totalLikes=(likes||[]).length; } $("likeCount").textContent=totalLikes; const {data:followers}=await db.from("follows").select("id").eq("following_id",me.id); const {data:following}=await db.from("follows").select("id").eq("follower_id",me.id); $("followerCount").textContent=(followers||[]).length; $("followingCount").textContent=(following||[]).length; $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet."; }
 async function loadDMList(){ const {data}=await db.from("posts").select("user_id,username").order("created_at",{ascending:false}); const seen=new Map(); (data||[]).forEach(p=>{ if(p.user_id!==me.id && !seen.has(p.user_id)) seen.set(p.user_id,p.username); }); if(!seen.size){$("dmList").innerHTML="No users yet. Make a post or wait for someone else to join.";return;} $("dmList").innerHTML=[...seen.entries()].map(([id,name])=>`<div class="dm-user" onclick="openChat('${id}','${name}')"><div class="avatar">${name.charAt(0).toUpperCase()}</div><div class="info"><div class="user">@${name}</div><div class="muted">Tap to chat</div></div><button>›</button></div>`).join(""); }
-function openChat(userId,name){ currentChatId=userId; currentChatName=name; $("dmList").classList.add("hidden"); $("chatBox").classList.remove("hidden"); $("chatWith").textContent="Chat with @"+name; loadChat(); }
+function openChat(userId,name){ currentChatId=userId; $("dmList").classList.add("hidden"); $("chatBox").classList.remove("hidden"); $("chatWith").textContent="Chat with @"+name; loadChat(); }
 function closeChat(){ currentChatId=null; $("chatBox").classList.add("hidden"); $("dmList").classList.remove("hidden"); loadDMList(); }
 async function loadChat(){ const {data}=await db.from("messages").select("*").or(`and(sender_id.eq.${me.id},receiver_id.eq.${currentChatId}),and(sender_id.eq.${currentChatId},receiver_id.eq.${me.id})`).order("created_at",{ascending:true}); const msgs=data||[]; $("chatMessages").innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.sender_id===me.id?"me":"them"}">${m.content}</div>`).join(""):"<p class='muted'>No messages yet. Say hi!</p>"; $("chatMessages").scrollTop=$("chatMessages").scrollHeight; }
 async function sendMessage(){ const input=$("chatInput"); const content=input.value.trim(); if(!content||!currentChatId) return; const {error}=await db.from("messages").insert({sender_id:me.id,receiver_id:currentChatId,content:content}); if(error){alert(error.message);return;} input.value=""; loadChat(); }
