@@ -11,6 +11,7 @@ header{position:sticky;top:0;background:#000;padding:16px;border-bottom:1px soli
 .logo{font-size:30px;font-weight:bold;font-style:italic}
 button{background:#0095f6;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:bold}
 button.dark{background:#262626}input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #333;background:#121212;color:#fff}
+textarea{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #333;background:#121212;color:#fff;font-family:Arial}
 .wrap{max-width:520px;margin:auto;padding:16px}.card{border:1px solid #222;border-radius:16px;padding:16px;margin:16px 0}
 .post{border-bottom:1px solid #222;padding:16px 0}.post img{width:100%;border-radius:12px;margin-top:10px}
 .user{font-weight:bold}.muted{color:#aaa;font-size:14px}.hidden{display:none}
@@ -22,13 +23,19 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 .comments{margin-top:12px}.comment{font-size:14px;padding:6px 0;border-top:1px solid #111}
 .comment-row{display:flex;gap:8px}.comment-row input{flex:1}
 .comment-row button{padding:11px}
-.avatar{width:80px;height:80px;border-radius:50%;background:#262626;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold}
+.avatar{width:80px;height:80px;border-radius:50%;background:#262626;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
 .profile-top{display:flex;gap:16px;align-items:center}
 .profile-stats{display:flex;gap:18px;text-align:center}
 .profile-stats b{display:block;font-size:18px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:16px}
 .grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
 .grid .noimg{aspect-ratio:1;background:#1a1a1a;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:8px;font-size:12px;color:#aaa;text-align:center}
+.search-row{display:flex;gap:8px}.search-row input{flex:1}
+.search-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #222}
+.search-user .avatar{width:50px;height:50px;font-size:20px}
+.search-user .info{flex:1}.follow-btn{padding:8px 14px}
+.follow-btn.following{background:#262626}
 </style>
 </head>
 <body>
@@ -55,6 +62,12 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 <h2>Home</h2>
 <div id="feed">Loading posts...</div>
 </section>
+<section id="searchPage" class="hidden">
+<h2>Search</h2>
+<div class="search-row"><input id="searchInput" placeholder="Search @username..."><button onclick="doSearch()">Search</button></div>
+<p id="searchMsg" class="muted">Search for people by username.</p>
+<div id="searchResults"></div>
+</section>
 <section id="profile" class="hidden">
 <div class="profile-top">
 <div class="avatar" id="profileAvatar">R</div>
@@ -63,76 +76,70 @@ nav button{background:none;font-size:22px}main{padding-bottom:80px}
 <div class="muted" id="profileEmail"></div>
 <div class="profile-stats" style="margin-top:10px">
 <div><b id="postCount">0</b>Posts</div>
+<div><b id="followerCount">0</b>Followers</div>
+<div><b id="followingCount">0</b>Following</div>
 <div><b id="likeCount">0</b>Likes</div>
 </div>
 </div>
 </div>
-<p class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
+<p id="profileBio" class="muted" style="margin-top:12px">Welcome to my Rauno profile.</p>
+<button onclick="showEdit()" style="width:100%;margin-bottom:8px">Edit Profile</button>
 <button class="dark" style="width:100%" onclick="showHome()">Back to Home</button>
+<div id="editBox" class="card hidden">
+<h3>Edit Profile</h3>
+<input id="editBio" placeholder="Your bio...">
+<input id="editAvatar" type="file" accept="image/*">
+<button onclick="saveProfile()" style="width:100%">Save Profile</button>
+<p id="editMsg"></p>
+</div>
 <h3>My Posts</h3>
 <div id="myPosts" class="grid">Loading...</div>
 </section>
 </main>
-<nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button>⌕</button><button onclick="showHome()">＋</button><button>♡</button><button onclick="showProfile()">○</button></nav>
+<nav id="nav" class="hidden"><button onclick="showHome()">⌂</button><button onclick="showSearch()">⌕</button><button onclick="showHome()">＋</button><button>♡</button><button onclick="showProfile()">○</button></nav>
 <script>
 const $=id=>document.getElementById(id);
-// Buttons work even if Supabase fails - so we know
 $("signup").onclick=()=>{ $("msg").textContent="Sign up tapped. Connecting..."; doSignup(); };
 $("login").onclick=()=>{ $("msg").textContent="Log in tapped. Connecting..."; doLogin(); };
-let db=null;
-let me=null;
+let db=null; let me=null; let myFollowing=new Set();
 try{
-  if(!window.supabase){ $("msg").textContent="ERROR: Supabase did not load. Turn off VPN / Data Saver and reload."; }
-  else{
-    db=supabase.createClient("https://fcnsdnwzdopcjcokevfb.supabase.co","sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK");
-    check();
-  }
+  if(!window.supabase){ $("msg").textContent="ERROR: Supabase did not load. Reload."; }
+  else{ db=supabase.createClient("https://fcnsdnwzdopcjcokevfb.supabase.co","sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK"); check(); }
 }catch(e){ $("msg").textContent="ERROR: "+e.message; }
-function getUsername(){
-  return localStorage.getItem("rauno_username") || (me && me.user_metadata && me.user_metadata.username) || (me ? me.email.split("@")[0] : "rauno");
-}
-function showHome(){ $("app").classList.remove("hidden"); $("profile").classList.add("hidden"); loadPosts(); }
-function showProfile(){ $("app").classList.add("hidden"); $("profile").classList.remove("hidden"); loadProfile(); }
+function getUsername(){ return localStorage.getItem("rauno_username") || (me && me.user_metadata && me.user_metadata.username) || (me ? me.email.split("@")[0] : "rauno"); }
+function getBio(){ return localStorage.getItem("rauno_bio") || "Welcome to my Rauno profile."; }
+function getAvatar(){ return localStorage.getItem("rauno_avatar") || ""; }
+function showHome(){ $("app").classList.remove("hidden"); $("profile").classList.add("hidden"); $("searchPage").classList.add("hidden"); loadPosts(); }
+function showSearch(){ $("app").classList.add("hidden"); $("profile").classList.add("hidden"); $("searchPage").classList.remove("hidden"); }
+function showProfile(){ $("app").classList.add("hidden"); $("searchPage").classList.add("hidden"); $("profile").classList.remove("hidden"); loadProfile(); }
+function showEdit(){ $("editBox").classList.toggle("hidden"); $("editBio").value = localStorage.getItem("rauno_bio")||""; }
 async function check(){
-  const {data}=await db.auth.getUser();
-  me=data.user;
-  $("auth").classList.toggle("hidden",!!me);
-  $("app").classList.toggle("hidden",!me);
-  $("logout").classList.toggle("hidden",!me);
-  $("nav").classList.toggle("hidden",!me);
-  if(me) loadPosts();
+  const {data}=await db.auth.getUser(); me=data.user;
+  $("auth").classList.toggle("hidden",!!me); $("app").classList.toggle("hidden",!me); $("logout").classList.toggle("hidden",!me); $("nav").classList.toggle("hidden",!me);
+  if(me){ await loadFollowing(); loadPosts(); }
+}
+async function loadFollowing(){
+  const {data}=await db.from("follows").select("following_id").eq("follower_id",me.id);
+  myFollowing=new Set((data||[]).map(r=>r.following_id));
 }
 async function doSignup(){
-  if(!db){ $("msg").textContent="Supabase not loaded yet. Reload page."; return; }
-  const username=$("username").value.trim();
-  const email=$("email").value.trim();
-  const password=$("password").value;
+  const username=$("username").value.trim(); const email=$("email").value.trim(); const password=$("password").value;
   if(!email||!password){$("msg").textContent="Enter email and password.";return;}
   if(username) localStorage.setItem("rauno_username",username);
   const {error}=await db.auth.signUp({email:email,password:password});
   $("msg").textContent=error?error.message:"Account created. Now log in.";
 }
 async function doLogin(){
-  if(!db){ $("msg").textContent="Supabase not loaded yet. Reload page."; return; }
-  const username=$("username").value.trim();
-  if(username) localStorage.setItem("rauno_username",username);
+  const username=$("username").value.trim(); if(username) localStorage.setItem("rauno_username",username);
   const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
   if(error)$("msg").textContent=error.message; else check();
 }
 $("logout").onclick=async()=>{await db.auth.signOut();check();};
 $("postBtn").onclick=async()=>{
-  $("postMsg").textContent="Posting...";
-  let imageUrl="";
-  const file=$("photo").files[0];
-  if(file){
-    const path=me.id+"/"+Date.now()+"-"+file.name;
-    const up=await db.storage.from("posts").upload(path,file);
-    if(up.error){$("postMsg").textContent=up.error.message;return;}
-    imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
-  }
+  $("postMsg").textContent="Posting..."; let imageUrl=""; const file=$("photo").files[0];
+  if(file){ const path=me.id+"/"+Date.now()+"-"+file.name; const up=await db.storage.from("posts").upload(path,file); if(up.error){$("postMsg").textContent=up.error.message;return;} imageUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl; }
   const {error}=await db.from("posts").insert({user_id:me.id,username:getUsername(),caption:$("caption").value,image_url:imageUrl});
-  $("postMsg").textContent=error?error.message:"Posted!";
-  if(!error){$("caption").value="";$("photo").value="";loadPosts();}
+  $("postMsg").textContent=error?error.message:"Posted!"; if(!error){$("caption").value="";$("photo").value="";loadPosts();}
 };
 async function loadPosts(){
   const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false});
@@ -143,64 +150,69 @@ async function loadPosts(){
   const comments=await db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true});
   const likeMap={}; const myLikes=new Set();
   (likes.data||[]).forEach(l=>{likeMap[l.post_id]=(likeMap[l.post_id]||0)+1; if(l.user_id===me.id) myLikes.add(l.post_id);});
-  const commentMap={};
-  (comments.data||[]).forEach(c=>{(commentMap[c.post_id]=commentMap[c.post_id]||[]).push(c);});
-  $("feed").innerHTML=data.map(p=>{
-    const cs=commentMap[p.id]||[];
-    const liked=myLikes.has(p.id);
-    return `
-  <article class="post">
-    <div class="user" style="cursor:pointer" onclick="showProfile()">@${p.username||"rauno"}</div>
-    ${p.image_url?`<img src="${p.image_url}">`:""}
-    <p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p>
-    <div class="actions">
-      <button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button>
-      <button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>
-    </div>
-    <div class="comments">
-      ${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}
-    </div>
-    <div class="comment-row">
-      <input id="cinput-${p.id}" placeholder="Add a comment...">
-      <button onclick="addComment('${p.id}')">Send</button>
-    </div>
-    <div class="muted">${new Date(p.created_at).toLocaleString()}</div>
-  </article>`}).join("");
+  const commentMap={}; (comments.data||[]).forEach(c=>{(commentMap[c.post_id]=commentMap[c.post_id]||[]).push(c);});
+  $("feed").innerHTML=data.map(p=>{ const cs=commentMap[p.id]||[]; const liked=myLikes.has(p.id);
+    return `<article class="post"><div class="user" style="cursor:pointer" onclick="showProfile()">@${p.username||"rauno"}</div>${p.image_url?`<img src="${p.image_url}">`:""}<p><b>@${p.username||"rauno"}</b> ${p.caption||""}</p><div class="actions"><button id="like-${p.id}" class="${liked?"liked":""}" onclick="toggleLike('${p.id}')">♥ ${likeMap[p.id]||0}</button><button class="dark" onclick="document.getElementById('cinput-${p.id}').focus()">💬 ${cs.length}</button>${p.user_id!==me.id?`<button class="follow-btn ${myFollowing.has(p.user_id)?"following":""}" onclick="toggleFollow('${p.user_id}',this)">${myFollowing.has(p.user_id)?"Following":"Follow"}</button>`:""}</div><div class="comments">${cs.map(c=>`<div class="comment"><b>@${c.username||"user"}</b> ${c.content}</div>`).join("")}</div><div class="comment-row"><input id="cinput-${p.id}" placeholder="Add a comment..."><button onclick="addComment('${p.id}')">Send</button></div><div class="muted">${new Date(p.created_at).toLocaleString()}</div></article>`}).join("");
 }
 async function toggleLike(postId){
-  const btn=document.getElementById("like-"+postId);
-  const liked=btn.classList.contains("liked");
-  if(liked){ await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id); }
-  else{
-    const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id});
-    if(error){alert(error.message);return;}
-  }
+  const btn=document.getElementById("like-"+postId); const liked=btn.classList.contains("liked");
+  if(liked){ await db.from("post_likes").delete().eq("post_id",postId).eq("user_id",me.id); } else { const {error}=await db.from("post_likes").insert({post_id:postId,user_id:me.id}); if(error){alert(error.message);return;} }
   loadPosts();
 }
 async function addComment(postId){
-  const input=document.getElementById("cinput-"+postId);
-  const content=input.value.trim();
-  if(!content) return;
+  const input=document.getElementById("cinput-"+postId); const content=input.value.trim(); if(!content) return;
   const {error}=await db.from("post_comments").insert({post_id:postId,user_id:me.id,content:content,username:getUsername()});
-  if(error){alert(error.message);return;}
-  input.value="";
+  if(error){alert(error.message);return;} input.value=""; loadPosts();
+}
+async function toggleFollow(userId,btn){
+  if(userId===me.id) return;
+  if(myFollowing.has(userId)){
+    const {error}=await db.from("follows").delete().eq("follower_id",me.id).eq("following_id",userId);
+    if(error){alert(error.message);return;} myFollowing.delete(userId);
+  } else {
+    const {error}=await db.from("follows").insert({follower_id:me.id,following_id:userId});
+    if(error){alert(error.message);return;} myFollowing.add(userId);
+  }
+  if(btn){ btn.textContent=myFollowing.has(userId)?"Following":"Follow"; btn.classList.toggle("following",myFollowing.has(userId)); }
   loadPosts();
 }
+async function doSearch(){
+  const q=$("searchInput").value.trim().toLowerCase();
+  if(!q){$("searchMsg").textContent="Type a username to search.";return;}
+  $("searchMsg").textContent="Searching...";
+  const {data,error}=await db.from("posts").select("user_id,username").order("created_at",{ascending:false});
+  if(error){$("searchMsg").textContent=error.message;return;}
+  const seen=new Map();
+  (data||[]).forEach(p=>{ if(!seen.has(p.user_id) && p.username && p.username.toLowerCase().includes(q)) seen.set(p.user_id,p.username); });
+  if(getUsername().toLowerCase().includes(q) && !seen.has(me.id)) seen.set(me.id,getUsername());
+  if(!seen.size){$("searchMsg").textContent="No users found for @"+q;$("searchResults").innerHTML="";return;}
+  $("searchMsg").textContent=seen.size+" user(s) found";
+  $("searchResults").innerHTML=[...seen.entries()].map(([id,name])=>{
+    const isMe=id===me.id; const following=myFollowing.has(id);
+    return `<div class="search-user"><div class="avatar">${name.charAt(0).toUpperCase()}</div><div class="info"><div class="user">@${name}</div><div class="muted">${isMe?"You":"Rauno user"}</div></div>${isMe?"":`<button class="follow-btn ${following?"following":""}" onclick="toggleFollow('${id}',this)">${following?"Following":"Follow"}</button>`}</div>`;
+  }).join("");
+}
+async function saveProfile(){
+  const bio=$("editBio").value.trim(); if(bio) localStorage.setItem("rauno_bio",bio);
+  const file=$("editAvatar").files[0];
+  if(file){
+    const reader=new FileReader();
+    reader.onload=()=>{ localStorage.setItem("rauno_avatar",reader.result); loadProfile(); $("editMsg").textContent="Profile saved!"; };
+    reader.readAsDataURL(file);
+  } else { loadProfile(); $("editMsg").textContent="Profile saved!"; }
+}
 async function loadProfile(){
-  const username=getUsername();
-  $("profileName").textContent="@"+username;
-  $("profileEmail").textContent=me.email;
-  $("profileAvatar").textContent=username.charAt(0).toUpperCase();
+  const username=getUsername(); const avatar=getAvatar();
+  $("profileName").textContent="@"+username; $("profileEmail").textContent=me.email;
+  $("profileAvatar").innerHTML=avatar?`<img src="${avatar}">`:username.charAt(0).toUpperCase();
+  $("profileBio").textContent=getBio();
   const {data}=await db.from("posts").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
-  const myPosts=data||[];
-  $("postCount").textContent=myPosts.length;
-  let totalLikes=0;
-  if(myPosts.length){
-    const ids=myPosts.map(p=>p.id);
-    const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids);
-    totalLikes=(likes||[]).length;
-  }
+  const myPosts=data||[]; $("postCount").textContent=myPosts.length;
+  let totalLikes=0; if(myPosts.length){ const ids=myPosts.map(p=>p.id); const {data:likes}=await db.from("post_likes").select("post_id").in("post_id",ids); totalLikes=(likes||[]).length; }
   $("likeCount").textContent=totalLikes;
+  const {data:followers}=await db.from("follows").select("id").eq("following_id",me.id);
+  const {data:following}=await db.from("follows").select("id").eq("follower_id",me.id);
+  $("followerCount").textContent=(followers||[]).length; $("followingCount").textContent=(following||[]).length;
   $("myPosts").innerHTML=myPosts.length?myPosts.map(p=>p.image_url?`<img src="${p.image_url}" onclick="showHome()">`:`<div class="noimg">${p.caption||"Post"}</div>`).join(""):"No posts yet.";
 }
 </script>
