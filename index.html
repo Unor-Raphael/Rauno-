@@ -1,103 +1,100 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rauno</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial;background:#f5f5f5;margin:0}
-header{background:#000;color:#fff;padding:12px;text-align:center;font-weight:bold;font-size:20px}
-.page{display:none;padding:15px}
-.page.active{display:block}
-input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ddd;box-sizing:border-box}
-button{width:100%;padding:13px;background:#000;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:16px}
-.card{background:#fff;padding:12px;border-radius:12px;margin-bottom:10px}
+:root{--c:#000}
+body{font-family:Arial;background:#f0f0f0;margin:0;padding-bottom:70px}
+header{background:var(--c);color:#fff;padding:12px;text-align:center;font-weight:bold;font-size:22px;position:sticky;top:0;z-index:10}
+header span{font-size:12px;background:gold;color:#000;padding:2px 6px;border-radius:10px}
+.page{padding:12px;display:none}.page.active{display:block}
+input,textarea,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #ddd;box-sizing:border-box}
+button{padding:12px;background:var(--c);color:#fff;border:none;border-radius:12px;font-weight:bold;width:100%;margin:4px 0}
+.card{background:#fff;padding:12px;border-radius:14px;margin-bottom:10px}
+.story-row{display:flex;gap:8px;overflow-x:auto;padding:5px 0}
+.story{min-width:70px;text-align:center;font-size:12px}
+.story .circle{width:60px;height:60px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;margin:auto}
+.story .circle img{width:100%;height:100%;object-fit:cover}
+.ava{width:45px;height:45px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.flex{display:flex;gap:8px;align-items:center}
+.small{font-size:12px;color:#666}.gold{color:#b8860b;font-weight:bold}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
-nav button{background:none;color:#000;padding:15px;font-size:14px}
+nav button{background:none;color:#000;padding:14px;font-size:13px}
+.pill{padding:6px 10px;border-radius:20px;background:#eee;font-size:12px}
+.ad{background:#fff7d6;border:1px dashed #e6a800}
 </style>
 </head>
 <body>
-<header>RAUNO</header>
+<header>RAUNO <span id="premiumBadge" style="display:none">PREMIUM 👑</span></header>
 
 <div id="loginPage" class="page active">
-  <h2>Welcome to Rauno</h2>
-  <input id="usernameInput" placeholder="Username e.g odogwu">
-  <input id="bioInput" placeholder="Bio (optional)">
-  <button onclick="login()">Enter Rauno</button>
-  <p id="loginMsg" style="text-align:center"></p>
+<h2>Welcome to Rauno ✨</h2>
+<input id="usernameInput" placeholder="Username e.g odogwu">
+<input id="bioInput" placeholder="Bio">
+<button onclick="doLogin()">Enter Rauno</button>
+<p id="loginMsg" style="text-align:center"></p>
+<p class="small" style="text-align:center">Rauno Vibe • Ghost Mode • Coins • Premium</p>
 </div>
 
 <div id="homePage" class="page">
-  <h3 id="welcomeText">Home</h3>
-  <textarea id="postInput" placeholder="What's happening?"></textarea>
-  <button onclick="makePost()">Post</button>
-  <div id="homeFeed" style="margin-top:15px"></div>
+<div class="flex"><div class="ava" id="myAva">R</div><b id="welcomeText">Home</b><span id="coinText" class="pill">🪙 0 Coins</span><button onclick="goPremium()" style="width:auto;background:gold;color:#000">Premium</button></div>
+<div style="margin:8px 0"><b>Pick Vibe:</b> <select id="vibeSelect" onchange="changeVibe()"><option value="🔥 Fire">🔥 Fire</option><option value="😂 Funny">😂 Funny</option><option value="❤️ Love">❤️ Love</option><option value="😎 Chill">😎 Chill</option><option value="💼 Hustle">💼 Hustle</option></select>
+<b>Theme Colour:</b> <input type="color" id="colorPick" value="#000000" onchange="changeColor()"></div>
+
+<div class="story-row" id="storyRow"></div>
+<button onclick="addStory()">+ Add Story (24h)</button>
+<label class="small"><input type="checkbox" id="ghostMode"> 👻 Ghost Mode (view stories secretly)</label>
+
+<div class="card"><textarea id="postInput" placeholder="What's happening?"></textarea>
+<input type="file" id="postImg" accept="image/*"><button onclick="doPost()">Post • Earn +10 🪙</button></div>
+<div id="homeFeed"></div>
+<div class="card ad">📢 <b>SPONSORED - Rauno Ads</b><br>Your business here! Reach 10k Rauno users. <button onclick="alert('Ads: Contact @rauno to promote!')">Promote Here</button><p class="small" id="adNote">Premium users see no ads 👑</p></div>
 </div>
 
-<div id="explorePage" class="page">
-  <h3>Explore</h3>
-  <div id="exploreFeed"></div>
-</div>
+<div id="explorePage" class="page"><h3>🔍 Explore</h3><input id="searchInput" placeholder="Search users or posts..." oninput="renderFeed()"><div id="exploreFeed"></div></div>
 
 <div id="profilePage" class="page">
-  <h3 id="profileName">Profile</h3>
-  <p id="profileBio"></p>
-  <button onclick="logout()">Logout</button>
+<div class="flex"><div class="ava" id="profileAva" style="width:80px;height:80px;font-size:30px">R</div><div><h3 id="profileName" style="margin:0">Profile</h3><p id="profileBio" class="small"></p><p id="profileStats" class="small"></p></div></div>
+<p><b>Change Profile Picture:</b></p><input type="file" id="picInput" accept="image/*" onchange="changePic()">
+<p><b>Update Bio:</b></p><input id="editBio" placeholder="New bio"><button onclick="updateBio()">Update Profile</button>
+<p><b>Your Coins:</b> <span id="profileCoins"></span> <button onclick="boostPost()">Boost My Last Post with 20 🪙</button></p>
+<button onclick="doLogout()" style="background:#666">Logout</button>
 </div>
 
-<nav>
-  <button onclick="show('homePage')">Home</button>
-  <button onclick="show('explorePage')">Explore</button>
-  <button onclick="show('profilePage')">Profile</button>
-</nav>
+<nav><button onclick="show('homePage')">🏠 Home</button><button onclick="show('explorePage')">🔍 Explore</button><button onclick="show('profilePage')">👤 Profile</button></nav>
 
 <script>
-const SUPABASE_URL = "";
-const SUPABASE_KEY = "";
-let supabase = null;
-try{ supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }catch(e){}
-let me = localStorage.getItem('rauno_user') || "";
-let posts = JSON.parse(localStorage.getItem('rauno_posts') || "[]");
-
-function show(id){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  if(id==='profilePage'){ document.getElementById('profileName').innerText = "@"+me; }
-  if(id==='homePage'){ renderFeed(); }
-  if(id==='explorePage'){ renderExplore(); }
-}
-
-async function login(){
-  const u = document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();
-  const bio = document.getElementById('bioInput').value.trim();
-  if(!u) return alert('Enter username');
-  me = u; localStorage.setItem('rauno_user', u);
-  document.getElementById('loginMsg').innerText = "Welcome @"+u;
-  document.getElementById('welcomeText').innerText = "Welcome @"+u;
-  show('homePage');
-  if(supabase){ try{ await supabase.from('profiles').upsert({id:u, username:u, bio:bio}); }catch(e){} }
-}
-
-function makePost(){
-  const t = document.getElementById('postInput').value.trim();
-  if(!t) return alert('Type something');
-  posts.unshift({user:me, text:t, time:Date.now()});
-  localStorage.setItem('rauno_posts', JSON.stringify(posts));
-  document.getElementById('postInput').value = "";
-  renderFeed();
-}
-
-function renderFeed(){
-  const f = document.getElementById('homeFeed');
-  if(posts.length===0){ f.innerHTML = "<div class='card'>No posts yet. Be the first to post!</div>"; return; }
-  f.innerHTML = posts.map(p=>"<div class='card'><b>@"+p.user+"</b><br>"+p.text+"</div>").join('');
-}
-function renderExplore(){
-  document.getElementById('exploreFeed').innerHTML = "<div class='card'>Explore - Posts from everyone will show here.</div>" + posts.map(p=>"<div class='card'><b>@"+p.user+"</b><br>"+p.text+"</div>").join('');
-}
-function logout(){ localStorage.removeItem('rauno_user'); me=""; show('loginPage'); }
-if(me){ document.getElementById('welcomeText').innerText = "Welcome @"+me; show('homePage'); }
+let me=localStorage.getItem('rauno_user')||"";
+let pic=localStorage.getItem('rauno_pic')||"";
+let coins=parseInt(localStorage.getItem('rauno_coins')||"0");
+let premium=localStorage.getItem('rauno_premium')==="1";
+let posts=JSON.parse(localStorage.getItem('rauno_posts')||"[]");
+let stories=JSON.parse(localStorage.getItem('rauno_stories')||"[]");
+let likes=JSON.parse(localStorage.getItem('rauno_likes')||"{}");
+function save(){localStorage.setItem('rauno_posts',JSON.stringify(posts));localStorage.setItem('rauno_stories',JSON.stringify(stories));localStorage.setItem('rauno_coins',coins);localStorage.setItem('rauno_likes',JSON.stringify(likes));}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='homePage')renderFeed();if(id==='explorePage')renderExplore();if(id==='profilePage')renderProfile();}
+function doLogin(){let u=document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();let b=document.getElementById('bioInput').value.trim();if(!u)return alert('Enter username');me=u;localStorage.setItem('rauno_user',u);localStorage.setItem('rauno_bio',b);document.getElementById('loginMsg').innerText="Welcome @"+u;updateUI();show('homePage');}
+function updateUI(){document.getElementById('welcomeText').innerText="@"+me;document.getElementById('coinText').innerText="🪙 "+coins+" Coins";document.getElementById('profileCoins').innerText=coins;if(pic){document.getElementById('myAva').innerHTML='<img src="'+pic+'">';document.getElementById('profileAva').innerHTML='<img src="'+pic+'">';}document.getElementById('premiumBadge').style.display=premium?"inline":"none";document.getElementById('adNote').innerText=premium?"Ads hidden - Premium Active 👑":"Premium users see no ads 👑";}
+function changeColor(){let c=document.getElementById('colorPick').value;document.documentElement.style.setProperty('--c',c);localStorage.setItem('rauno_color',c);}
+function changeVibe(){renderFeed();}
+function goPremium(){if(confirm('Go Premium for 100 Coins? Gold badge + No Ads')){if(coins>=100){coins-=100;premium=true;localStorage.setItem('rauno_premium',"1");save();updateUI();alert('You are now PREMIUM 👑');}else alert('You need 100 Coins. Post more! You have '+coins);}}
+function changePic(){let f=document.getElementById('picInput').files[0];if(!f)return;let r=new FileReader();r.onload=e=>{pic=e.target.result;localStorage.setItem('rauno_pic',pic);updateUI();alert('Profile picture updated!');};r.readAsDataURL(f);}
+function updateBio(){let b=document.getElementById('editBio').value.trim();localStorage.setItem('rauno_bio',b);renderProfile();alert('Bio updated!');}
+function addStory(){let t=prompt('Story text / emoji:');if(!t)return;stories.unshift({user:me,text:t,time:Date.now()});save();renderFeed();}
+function doPost(){let t=document.getElementById('postInput').value.trim();let f=document.getElementById('postImg').files[0];let vibe=document.getElementById('vibeSelect').value;if(!t&&!f)return alert('Type something');let done=()=>{posts.unshift({id:Date.now(),user:me,text:t,img:done.img||"",vibe:vibe,time:Date.now(),comments:[]});coins+=10;save();updateUI();document.getElementById('postInput').value="";renderFeed();};done.img="";if(f){let r=new FileReader();r.onload=e=>{done.img=e.target.result;done();};r.readAsDataURL(f);}else done();}
+function likePost(id){likes[id]=(likes[id]||0)+1;coins+=2;save();updateUI();renderFeed();}
+function commentPost(id){let c=prompt('Your comment:');if(!c)return;let p=posts.find(x=>x.id===id);p.comments.push({user:me,text:c});save();renderFeed();}
+function boostPost(){if(posts.length===0)return alert('Post first');if(coins<20)return alert('Need 20 coins');coins-=20;posts[0].boosted=true;save();updateUI();renderFeed();alert('Post Boosted! 🚀');}
+function viewStory(i){let s=stories[i];if(document.getElementById('ghostMode').checked){alert('Ghost Mode: Viewed secretly 👻\n'+s.text);}else alert('@'+s.user+': '+s.text);}
+function renderFeed(){let now=Date.now();stories=stories.filter(s=>now-s.time<24*60*60*1000);save();let sr=document.getElementById('storyRow');sr.innerHTML=stories.length?stories.map((s,i)=>'<div class="story" onclick="viewStory('+i+')"><div class="circle">'+s.text.slice(0,2)+'</div>@'+s.user+'</div>').join(''):'<p class="small">No stories yet. Add one!</p>';let q=(document.getElementById('searchInput')?.value||"").toLowerCase();let f=document.getElementById('homeFeed');let list=posts.filter(p=>!q||p.text.toLowerCase().includes(q)||p.user.includes(q));f.innerHTML=list.length?list.map(p=>'<div class="card">'+(p.boosted?'<span class="gold">🚀 BOOSTED</span><br>':'')+'<div class="flex"><div class="ava">'+(p.user===me&&pic?'<img src="'+pic+'">':p.user[0].toUpperCase())+'</div><b>@'+p.user+'</b><span class="small">'+p.vibe+'</span></div><p>'+p.text+'</p>'+(p.img?'<img src="'+p.img+'" style="width:100%;border-radius:10px">':'')+'<p><button onclick="likePost('+p.id+')" style="width:auto">❤️ '+(likes[p.id]||0)+'</button> <button onclick="commentPost('+p.id+')" style="width:auto;background:#eee;color:#000">💬 '+(p.comments?.length||0)+'</button></p>'+(p.comments?.map(c=>'<p class="small"><b>@'+c.user+'</b>: '+c.text+'</p>').join('')||'')+'</div>').join(''):'<div class="card">No posts yet. Be first!</div>';}
+function renderExplore(){document.getElementById('exploreFeed').innerHTML='<div class="card"><b>Trending on Rauno</b><br>🔥 Fire Vibe is trending today!</div>'+document.getElementById('homeFeed').innerHTML;}
+function renderProfile(){document.getElementById('profileName').innerText="@"+me+(premium?" 👑":"");document.getElementById('profileBio').innerText=localStorage.getItem('rauno_bio')||"No bio yet";document.getElementById('profileStats').innerText="Posts: "+posts.filter(p=>p.user===me).length+" • Coins: "+coins+" • Stories: "+stories.filter(s=>s.user===me).length;updateUI();}
+function doLogout(){localStorage.removeItem('rauno_user');me="";show('loginPage');}
+let savedColor=localStorage.getItem('rauno_color');if(savedColor){document.documentElement.style.setProperty('--c',savedColor);document.getElementById('colorPick').value=savedColor;}
+if(me){updateUI();show('homePage');}
+renderFeed();
 </script>
 </body>
 </html>
