@@ -107,15 +107,16 @@ function show(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.getElementById('loginPage').classList.remove('active');
-}
-async function login(){
+  {
+    async function login(){
   const u = document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();
   const bio = document.getElementById('bioInput').value.trim();
   if(!u) return alert('Enter username');
   me = u; localStorage.setItem('rauno_user', u);
-  await supabase.from('profiles').upsert({id:u, username:u, bio:bio});
   document.getElementById('loginMsg').innerText = "Welcome @"+u;
   show('homePage'); loadHome();
+  try{ await supabase.from('profiles').upsert({id:u, username:u, bio:bio}); }catch(e){ console.log('profile save skipped', e); }
+}
 }
 function logout(){ localStorage.removeItem('rauno_user'); location.reload(); }
 if(me){ show('homePage'); }
