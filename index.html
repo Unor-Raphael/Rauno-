@@ -3,142 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rauno V2</title>
+<title>Rauno</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial;background:#000;color:#fff;padding-bottom:70px}
-header{padding:12px 16px;font-size:22px;font-weight:900;border-bottom:1px solid #222;position:sticky;top:0;background:#000;z-index:10}
-header span{color:#ff2d55}
-.page{display:none;padding:12px} .page.active{display:block}
-.card{background:#111;border:1px solid #222;border-radius:14px;padding:10px;margin-bottom:12px}
-.card img,.card video{width:100%;border-radius:10px;margin-top:8px}
-input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;margin:6px 0}
-button{background:#ff2d55;color:#fff;border:0;padding:10px 14px;border-radius:20px;font-weight:700;margin:4px 4px 0 0;cursor:pointer}
-button.ghost{background:#222} button.small{padding:6px 10px;font-size:13px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #222;display:flex;justify-content:space-around;padding:10px 0}
-nav button{background:none;font-size:20px;padding:6px}
-.flex{display:flex;gap:8px;align-items:center} .avatar{width:38px;height:38px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:18px}
+body{font-family:Arial;background:#f5f5f5;margin:0}
+header{background:#000;color:#fff;padding:12px;text-align:center;font-weight:bold;font-size:20px}
+.page{display:none;padding:15px}
+.page.active{display:block}
+input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ddd;box-sizing:border-box}
+button{width:100%;padding:13px;background:#000;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:16px}
+.card{background:#fff;padding:12px;border-radius:12px;margin-bottom:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+nav button{background:none;color:#000;padding:15px;font-size:14px}
 </style>
 </head>
 <body>
-<header>Rauno<span> V2</span></header>
+<header>RAUNO</header>
 
-<!-- LOGIN -->
 <div id="loginPage" class="page active">
   <h2>Welcome to Rauno</h2>
-  <p>Enter username to continue</p>
-  <input id="usernameInput" placeholder="@username e.g odogwu">
+  <input id="usernameInput" placeholder="Username e.g odogwu">
   <input id="bioInput" placeholder="Bio (optional)">
-  <button onclick="login()">Enter Rauno →</button>
-  <p id="loginMsg"></p>
+  <button onclick="login()">Enter Rauno</button>
+  <p id="loginMsg" style="text-align:center"></p>
 </div>
 
-<!-- HOME -->
 <div id="homePage" class="page">
-  <div class="card">
-    <input id="postImg" placeholder="Image URL (paste link)">
-    <textarea id="postCap" placeholder="Caption..."></textarea>
-    <button onclick="createPost()">Post Photo</button>
-  </div>
-  <div id="homeFeed"></div>
+  <h3 id="welcomeText">Home</h3>
+  <textarea id="postInput" placeholder="What's happening?"></textarea>
+  <button onclick="makePost()">Post</button>
+  <div id="homeFeed" style="margin-top:15px"></div>
 </div>
 
-<!-- EXPLORE -->
 <div id="explorePage" class="page">
-  <h3>🔍 Explore - Everyone</h3>
-  <input id="searchUser" placeholder="Search username..." oninput="searchUsers()">
-  <div id="searchResults"></div>
+  <h3>Explore</h3>
   <div id="exploreFeed"></div>
 </div>
 
-<!-- REELS -->
-<div id="reelsPage" class="page">
-  <h3>🎬 Reels</h3>
-  <div class="card">
-    <input id="reelUrl" placeholder="Video URL (mp4 link)">
-    <input id="reelCap" placeholder="Caption...">
-    <button onclick="createReel()">Post Reel</button>
-  </div>
-  <div id="reelsFeed"></div>
-</div>
-
-<!-- NOTIFICATIONS -->
-<div id="notifPage" class="page">
-  <h3>❤️ Notifications</h3>
-  <button class="ghost" onclick="loadNotifs()">Refresh</button>
-  <div id="notifFeed"></div>
-</div>
-
-<!-- DMS -->
-<div id="dmPage" class="page">
-  <h3>💬 Messages</h3>
-  <input id="dmTo" placeholder="To @username">
-  <input id="dmText" placeholder="Message...">
-  <button onclick="sendDM()">Send</button>
-  <div id="dmFeed"></div>
-</div>
-
-<!-- PROFILE -->
 <div id="profilePage" class="page">
-  <h3 id="profileName">@you</h3>
+  <h3 id="profileName">Profile</h3>
   <p id="profileBio"></p>
-  <button class="ghost small" onclick="showSaved()">🔖 Saved Posts</button>
-  <button class="ghost small" onclick="logout()">Logout</button>
-  <div id="profileFeed"></div>
-  <div id="savedFeed"></div>
+  <button onclick="logout()">Logout</button>
 </div>
 
 <nav>
-  <button onclick="show('homePage')">🏠</button>
-  <button onclick="show('explorePage');loadExplore()">🔍</button>
-  <button onclick="show('reelsPage');loadReels()">🎬</button>
-  <button onclick="show('notifPage');loadNotifs()">❤️</button>
-  <button onclick="show('dmPage');loadDMs()">💬</button>
-  <button onclick="show('profilePage');loadProfile()">👤</button>
+  <button onclick="show('homePage')">Home</button>
+  <button onclick="show('explorePage')">Explore</button>
+  <button onclick="show('profilePage')">Profile</button>
 </nav>
 
 <script>
 const SUPABASE_URL = "https://fcnsdnwzdopcjcokevfb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let supabase = null;
+try{ supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }catch(e){}
 let me = localStorage.getItem('rauno_user') || "";
+let posts = JSON.parse(localStorage.getItem('rauno_posts') || "[]");
 
 function show(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  document.getElementById('loginPage').classList.remove('active');
-  {
-    async function login(){
+  if(id==='profilePage'){ document.getElementById('profileName').innerText = "@"+me; }
+  if(id==='homePage'){ renderFeed(); }
+  if(id==='explorePage'){ renderExplore(); }
+}
+
+async function login(){
   const u = document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();
   const bio = document.getElementById('bioInput').value.trim();
   if(!u) return alert('Enter username');
   me = u; localStorage.setItem('rauno_user', u);
   document.getElementById('loginMsg').innerText = "Welcome @"+u;
-  show('homePage'); loadHome();
-  try{ await supabase.from('profiles').upsert({id:u, username:u, bio:bio}); }catch(e){ console.log('profile save skipped', e); }
-}
-}
-function logout(){ localStorage.removeItem('rauno_user'); location.reload(); }
-if(me){ show('homePage'); }
-
-async function notify(to, type, text){
-  if(to===me) return;
-  await supabase.from('notifications').insert({to_user:to, from_user:me, type, text});
+  document.getElementById('welcomeText').innerText = "Welcome @"+u;
+  show('homePage');
+  if(supabase){ try{ await supabase.from('profiles').upsert({id:u, username:u, bio:bio}); }catch(e){} }
 }
 
-// POSTS
-async function createPost(){
-  const image_url = document.getElementById('postImg').value.trim();
-  const caption = document.getElementById('postCap').value.trim();
-  if(!image_url) return alert('Paste image URL');
-  await supabase.from('posts').insert({user_id:me, username:me, image_url, caption});
-  document.getElementById('postImg').value=''; document.getElementById('postCap').value='';
-  loadHome();
+function makePost(){
+  const t = document.getElementById('postInput').value.trim();
+  if(!t) return alert('Type something');
+  posts.unshift({user:me, text:t, time:Date.now()});
+  localStorage.setItem('rauno_posts', JSON.stringify(posts));
+  document.getElementById('postInput').value = "";
+  renderFeed();
 }
-function postCard(p){
-  return `<div class="card"><div class="flex"><div class="avatar">👤</div><b>@${p.username}</b>
-  <button class="small ghost" onclick="followUser('${p.username}')">+ Follow</button></div>
-  <img src="${p.image_url}"><p>${p.caption||''}</p>
-  <button onclick="likePost('${p.id}','${p.username}')">❤️ Like</button>
-  <button class="ghost" onclick="savePost('${p.id}')">🔖 Save</button>
-  <div><input id="c-${p.id}" placeholder="Add comment..."><button class="small" onclick="commentPost('${p.id}','${p.username}')">
+
+function renderFeed(){
+  const f = document.getElementById('homeFeed');
+  if(posts.length===0){ f.innerHTML = "<div class='card'>No posts yet. Be the first to post!</div>"; return; }
+  f.innerHTML = posts.map(p=>"<div class='card'><b>@"+p.user+"</b><br>"+p.text+"</div>").join('');
+}
+function renderExplore(){
+  document.getElementById('exploreFeed').innerHTML = "<div class='card'>Explore - Posts from everyone will show here.</div>" + posts.map(p=>"<div class='card'><b>@"+p.user+"</b><br>"+p.text+"</div>").join('');
+}
+function logout(){ localStorage.removeItem('rauno_user'); me=""; show('loginPage'); }
+if(me){ document.getElementById('welcomeText').innerText = "Welcome @"+me; show('homePage'); }
+</script>
+</body>
+</html>
