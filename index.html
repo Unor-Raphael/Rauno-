@@ -5,28 +5,34 @@
 <title>Rauno</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--c:#000}
-body{font-family:Arial;background:#f0f0f0;margin:0;padding-bottom:70px}
+:root{--c:#000;--bg:#f0f0f0;--card:#fff;--txt:#000}
+body.dark{--bg:#111;--card:#1e1e1e;--txt:#fff}
+body{font-family:Arial;background:var(--bg);color:var(--txt);margin:0;padding-bottom:75px}
 header{background:var(--c);color:#fff;padding:12px;text-align:center;font-weight:bold;font-size:22px}
 .page{padding:12px;display:none}.page.active{display:block}
-input,textarea,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #ddd;box-sizing:border-box}
+input,textarea,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #ddd;box-sizing:border-box;background:var(--card);color:var(--txt)}
 button{padding:12px;background:var(--c);color:#fff;border:none;border-radius:12px;font-weight:bold;width:100%;margin:4px 0}
-.card{background:#fff;padding:12px;border-radius:14px;margin-bottom:10px}
+button.sm{width:auto;padding:7px 12px;font-size:12px}
+.card{background:var(--card);padding:12px;border-radius:14px;margin-bottom:10px}
 .story-row{display:flex;gap:8px;overflow-x:auto}
 .story{min-width:70px;text-align:center;font-size:12px}
 .circle{width:60px;height:60px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin:auto}
-.ava{width:45px;height:45px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ava{width:45px;height:45px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
 .ava img{width:100%;height:100%;object-fit:cover}
 .flex{display:flex;gap:8px;align-items:center}
-.small{font-size:12px;color:#666}.gold{color:#b8860b;font-weight:bold}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
-nav button{background:none;color:#000;padding:14px;font-size:13px}
-.pill{padding:6px 10px;border-radius:20px;background:#eee;font-size:12px}
-.ad{background:#fff7d6;border:1px dashed #e6a800}
+.small{font-size:12px;color:#888}.gold{color:#b8860b;font-weight:bold}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid #ddd;z-index:99}
+nav button{background:none;color:var(--txt);padding:14px;font-size:12px}
+.pill{padding:6px 10px;border-radius:20px;background:#eee;color:#000;font-size:12px}
+.ad{background:#fff7d6;border:1px dashed #e6a800;color:#000}
+.post-img{width:100%;border-radius:12px;margin-top:8px;max-height:300px;object-fit:cover}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.tabs button{width:auto;background:#eee;color:#000}
+.hash{color:#1d9bf0;cursor:pointer}
 </style>
 </head>
 <body>
-<header>RAUNO <span id="premiumBadge" style="display:none">PREMIUM 👑</span></header>
+<header>RAUNO <span id="premiumBadge" style="display:none">PREMIUM 👑</span> <button onclick="toggleDark()" class="sm" style="float:right;background:#fff;color:#000;width:auto;padding:5px 10px">🌙</button></header>
 
 <div id="loginPage" class="page active">
 <h2>Welcome to Rauno ✨</h2>
@@ -37,59 +43,82 @@ nav button{background:none;color:#000;padding:14px;font-size:13px}
 </div>
 
 <div id="homePage" class="page">
-<div class="flex"><div class="ava" id="myAva">R</div><b id="welcomeText">Home</b><span id="coinText" class="pill">🪙 0</span><button onclick="goPremium()" style="width:auto;background:gold;color:#000">Premium</button></div>
+<div class="flex"><div class="ava" id="myAva">R</div><b id="welcomeText">Home</b><span id="coinText" class="pill">🪙 0</span><button onclick="goPremium()" style="width:auto;background:gold;color:#000">Premium 👑</button></div>
+<div class="tabs"><button onclick="setFilter('all')">All</button><button onclick="setFilter('following')">Following</button><button onclick="setFilter('saved')">🔖 Saved</button><button onclick="setFilter('polls')">📊 Polls</button></div>
 <div><b>Vibe:</b> <select id="vibeSelect"><option>🔥 Fire</option><option>😂 Funny</option><option>❤️ Love</option><option>😎 Chill</option><option>💼 Hustle</option></select>
 <b>Theme:</b> <input type="color" id="colorPick" value="#000000" onchange="changeColor()"></div>
 <div class="story-row" id="storyRow"></div>
 <button onclick="addStory()">+ Add Story (24h)</button>
 <label class="small"><input type="checkbox" id="ghostMode"> 👻 Ghost Mode</label>
-<div class="card"><textarea id="postInput" placeholder="What's happening?"></textarea><button onclick="doPost()">Post • +10 🪙</button></div>
+<div class="card"><textarea id="postInput" placeholder="What's happening? Use #hashtag"></textarea>
+<input type="file" id="postImgInput" accept="image/*"><input id="pollInput" placeholder="Poll? e.g Yes | No (use | to split)">
+<button onclick="doPost()">Post • +10 🪙</button></div>
 <div id="homeFeed"></div>
 <div class="card ad">📢 <b>SPONSORED</b><br>Your business here! <button onclick="alert('Contact @rauno to promote')">Promote</button></div>
 </div>
 
-<div id="explorePage" class="page"><h3>🔍 Explore</h3><input id="searchInput" placeholder="Search..." oninput="renderFeed()"><div id="exploreFeed"></div></div>
+<div id="explorePage" class="page"><h3>🔍 Explore</h3><input id="searchInput" placeholder="Search posts or @user..." oninput="renderFeed()"><div id="trendingBox"></div><div id="exploreFeed"></div></div>
+<div id="notifPage" class="page"><h3>🔔 Notifications</h3><div id="notifFeed"></div><button onclick="clearNotifs()">Clear</button></div>
+<div id="dmPage" class="page"><h3>💬 Messages</h3><input id="dmTo" placeholder="To @username"><input id="dmText" placeholder="Message..."><button onclick="sendDM()">Send DM</button><div id="dmFeed"></div></div>
 
 <div id="profilePage" class="page">
-<div class="flex"><div class="ava" id="profileAva" style="width:80px;height:80px;font-size:30px">R</div><div><h3 id="profileName" style="margin:0">Profile</h3><p id="profileBio" class="small"></p></div></div>
+<div class="flex"><div class="ava" id="profileAva" style="width:80px;height:80px;font-size:30px">R</div><div><h3 id="profileName" style="margin:0">Profile</h3><p id="profileBio" class="small"></p><p class="small" id="followStats"></p></div></div>
 <p><b>Profile Picture:</b></p><input type="file" id="picInput" accept="image/*" onchange="changePic()">
 <p><b>New Bio:</b></p><input id="editBio" placeholder="New bio"><button onclick="updateBio()">Update Profile</button>
 <p><b>Coins:</b> <span id="profileCoins"></span></p><button onclick="boostPost()">Boost Last Post 20 🪙</button>
 <button onclick="doLogout()" style="background:#666">Logout</button>
 </div>
 
-<nav><button onclick="show('homePage')">🏠 Home</button><button onclick="show('explorePage')">🔍 Explore</button><button onclick="show('profilePage')">👤 Profile</button></nav>
+<nav><button onclick="show('homePage')">🏠 Home</button><button onclick="show('explorePage')">🔍 Explore</button><button onclick="show('notifPage')">🔔 Notif <span id="notifCount"></span></button><button onclick="show('dmPage')">💬 DM</button><button onclick="show('profilePage')">👤 Profile</button></nav>
 
 <script>
-const SUPABASE_URL = "https://fcnsdnwzdopcjcokevfb.supabase.co";
-const SUPABASE_KEY = "sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK";
-let supabaseClient = null;
-try{ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }catch(e){}
+const SUPABASE_URL = "PASTE_YOUR_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_KEY_HERE";
+let supabaseClient=null; try{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
 let me=localStorage.getItem('rauno_user')||"";
 let pic=localStorage.getItem('rauno_pic')||"";
 let coins=parseInt(localStorage.getItem('rauno_coins')||"0");
 let premium=localStorage.getItem('rauno_premium')==="1";
-let posts=JSON.parse(localStorage.getItem('rauno_posts')||"[]");
+let posts=JSON.parse(localStorage.getItem('rauno_posts')||"[]").filter(p=>p&&p.text);
 let stories=JSON.parse(localStorage.getItem('rauno_stories')||"[]");
 let likes=JSON.parse(localStorage.getItem('rauno_likes')||"{}");
-function save(){localStorage.setItem('rauno_posts',JSON.stringify(posts));localStorage.setItem('rauno_stories',JSON.stringify(stories));localStorage.setItem('rauno_coins',coins);localStorage.setItem('rauno_likes',JSON.stringify(likes));}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='homePage')renderFeed();if(id==='explorePage')renderExplore();if(id==='profilePage')renderProfile();}
+let following=JSON.parse(localStorage.getItem('rauno_following')||"[]");
+let saved=JSON.parse(localStorage.getItem('rauno_saved')||"[]");
+let dms=JSON.parse(localStorage.getItem('rauno_dms')||"[]");
+let notifs=JSON.parse(localStorage.getItem('rauno_notifs')||"[]");
+let filter='all';
+function save(){posts=posts.filter(p=>p&&p.text);localStorage.setItem('rauno_posts',JSON.stringify(posts));localStorage.setItem('rauno_stories',JSON.stringify(stories));localStorage.setItem('rauno_coins',coins);localStorage.setItem('rauno_likes',JSON.stringify(likes));localStorage.setItem('rauno_following',JSON.stringify(following));localStorage.setItem('rauno_saved',JSON.stringify(saved));localStorage.setItem('rauno_dms',JSON.stringify(dms));localStorage.setItem('rauno_notifs',JSON.stringify(notifs));}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='homePage')renderFeed();if(id==='explorePage')renderExplore();if(id==='profilePage')renderProfile();if(id==='notifPage')renderNotifs();if(id==='dmPage')renderDMs();}
+function setFilter(f){filter=f;renderFeed();}
+function toggleDark(){document.body.classList.toggle('dark');}
+function addNotif(t){notifs.unshift({text:t,time:Date.now()});save();document.getElementById('notifCount').innerText=notifs.length?`(${notifs.length})`:'';}
+function clearNotifs(){notifs=[];save();renderNotifs();}
 async function doLogin(){let u=document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();let b=document.getElementById('bioInput').value.trim();if(!u)return alert('Enter username');me=u;localStorage.setItem('rauno_user',u);localStorage.setItem('rauno_bio',b);if(supabaseClient){try{await supabaseClient.from('profiles').upsert({id:u,username:u,bio:b,coins:coins});}catch(e){}}document.getElementById('loginMsg').innerText="Welcome @"+u;updateUI();show('homePage');loadFromSupabase();}
-function updateUI(){document.getElementById('welcomeText').innerText="@"+me;document.getElementById('coinText').innerText="🪙 "+coins;document.getElementById('profileCoins').innerText=coins;if(pic){document.getElementById('myAva').innerHTML='<img src="'+pic+'">';document.getElementById('profileAva').innerHTML='<img src="'+pic+'">';}document.getElementById('premiumBadge').style.display=premium?"inline":"none";}
+function updateUI(){document.getElementById('welcomeText').innerText="@"+me+(premium?" ✅":"");document.getElementById('coinText').innerText="🪙 "+coins;document.getElementById('profileCoins').innerText=coins;if(pic){document.getElementById('myAva').innerHTML='<img src="'+pic+'">';document.getElementById('profileAva').innerHTML='<img src="'+pic+'">';}document.getElementById('premiumBadge').style.display=premium?"inline":"none";document.getElementById('followStats').innerText=`Following: ${following.length} • Followers: ${Math.floor(Math.random()*5)+following.length}`;}
 function changeColor(){let c=document.getElementById('colorPick').value;document.documentElement.style.setProperty('--c',c);localStorage.setItem('rauno_color',c);}
-function goPremium(){if(coins>=100){coins-=100;premium=true;localStorage.setItem('rauno_premium',"1");save();updateUI();alert('PREMIUM 👑');}else alert('Need 100 Coins. You have '+coins);}
+function goPremium(){if(coins>=100){coins-=100;premium=true;localStorage.setItem('rauno_premium',"1");save();updateUI();alert('PREMIUM 👑 + ✅ Verified');}else alert('Need 100 Coins. You have '+coins);}
 function changePic(){let f=document.getElementById('picInput').files[0];if(!f)return;let r=new FileReader();r.onload=e=>{pic=e.target.result;localStorage.setItem('rauno_pic',pic);updateUI();alert('Picture updated!');};r.readAsDataURL(f);}
 function updateBio(){let b=document.getElementById('editBio').value.trim();localStorage.setItem('rauno_bio',b);renderProfile();alert('Bio updated!');}
 async function addStory(){let t=prompt('Story text:');if(!t)return;stories.unshift({user:me,text:t,time:Date.now()});if(supabaseClient){try{await supabaseClient.from('stories').insert({username:me,text:t});}catch(e){}}save();renderFeed();}
-async function doPost(){let t=document.getElementById('postInput').value.trim();let vibe=document.getElementById('vibeSelect').value;if(!t)return alert('Type something');if(supabaseClient){try{await supabaseClient.from('posts').insert({username:me,text:t,vibe:vibe});}catch(e){alert('Supabase error: '+e.message);}}coins+=10;save();updateUI();document.getElementById('postInput').value="";loadFromSupabase();}
-async function loadFromSupabase(){if(!supabaseClient)return;try{let d=await supabaseClient.from('posts').select('*').order('created_at',{ascending:false}).limit(50);if(d.data){posts=d.data.map(p=>({id:p.id,user:p.username,text:p.text,vibe:p.vibe,time:new Date(p.created_at).getTime(),comments:[]}));save();renderFeed();}let s=await supabaseClient.from('stories').select('*').order('created_at',{ascending:false});if(s.data){stories=s.data.filter(x=>Date.now()-new Date(x.created_at).getTime()<24*60*60*1000).map(x=>({user:x.username,text:x.text,time:new Date(x.created_at).getTime()}));save();renderFeed();}}catch(e){}}
-function likePost(id){likes[id]=(likes[id]||0)+1;coins+=2;save();updateUI();renderFeed();}
-function commentPost(id){let c=prompt('Comment:');if(!c)return;let p=posts.find(x=>x.id===id);p.comments.push({user:me,text:c});save();renderFeed();}
+async function doPost(){let t=document.getElementById('postInput').value.trim();let vibe=document.getElementById('vibeSelect').value;let poll=document.getElementById('pollInput').value.trim();if(!t)return alert('Type something');let img="";let f=document.getElementById('postImgInput').files[0];if(f){img=await new Promise(res=>{let r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f);});}let newPost={id:Date.now(),user:me,text:t,vibe:vibe,img:img,poll:poll?poll.split('|').map(s=>s.trim()):null,votes:{},time:Date.now(),comments:[],reposts:0};posts.unshift(newPost);if(supabaseClient){try{await supabaseClient.from('posts').insert({username:me,text:t,vibe:vibe});}catch(e){}}coins+=10;save();updateUI();document.getElementById('postInput').value="";document.getElementById('pollInput').value="";document.getElementById('postImgInput').value="";loadFromSupabase();renderFeed();}
+async function loadFromSupabase(){if(!supabaseClient)return;try{let d=await supabaseClient.from('posts').select('*').order('created_at',{ascending:false}).limit(50);if(d.data&&d.data.length){let supa=d.data.filter(p=>p.text).map(p=>({id:p.id,user:p.username||'user',text:p.text,vibe:p.vibe||'🔥 Fire',time:new Date(p.created_at).getTime(),comments:[],reposts:0}));let localOnly=posts.filter(p=>p.id>1000000000000);posts=[...localOnly,...supa].filter((v,i,a)=>a.findIndex(x=>x.text===v.text&&x.user===v.user)===i);save();renderFeed();}let s=await supabaseClient.from('stories').select('*').order('created_at',{ascending:false});if(s.data){stories=s.data.filter(x=>x.text&&Date.now()-new Date(x.created_at).getTime()<24*60*60*1000).map(x=>({user:x.username,text:x.text,time:new Date(x.created_at).getTime()}));save();renderFeed();}}catch(e){}}
+function likePost(id){likes[id]=(likes[id]||0)+1;coins+=2;let p=posts.find(x=>x.id===id);if(p&&p.user!==me)addNotif(`@${me} liked your post`);save();updateUI();renderFeed();}
+function commentPost(id){let c=prompt('Comment:');if(!c)return;let p=posts.find(x=>x.id===id);p.comments.push({user:me,text:c});if(p.user!==me)addNotif(`@${me} commented: ${c}`);save();renderFeed();}
+function repost(id){let p=posts.find(x=>x.id===id);posts.unshift({id:Date.now(),user:me,text:'🔁 Reposted @'+p.user+': '+p.text,vibe:p.vibe,time:Date.now(),comments:[]});addNotif(`You reposted @${p.user}`);save();renderFeed();alert('Reposted!');}
+function savePost(id){if(saved.includes(id)){saved=saved.filter(x=>x!==id);alert('Unsaved');}else{saved.push(id);alert('Saved 🔖');}save();renderFeed();}
+function followUser(u){if(u===me)return;if(following.includes(u)){following=following.filter(x=>x!==u);}else{following.push(u);addNotif(`You followed @${u}`);}save();renderFeed();}
+function vote(id,idx){let p=posts.find(x=>x.id===id);if(!p.votes)p.votes={};if(p.votes[me]!==undefined)return alert('Already voted');p.votes[me]=idx;save();renderFeed();}
+function pinPost(id){let p=posts.find(x=>x.id===id);posts=posts.filter(x=>x.id!==id);posts.unshift({...p,pinned:true});save();renderFeed();alert('Pinned 📌');}
+function sendDM(){let to=document.getElementById('dmTo').value.trim().replace('@','');let t=document.getElementById('dmText').value.trim();if(!to||!t)return alert('Enter user + message');dms.unshift({from:me,to:to,text:t,time:Date.now()});document.getElementById('dmText').value="";save();renderDMs();}
+function renderDMs(){document.getElementById('dmFeed').innerHTML=dms.length?dms.map(d=>`<div class="card"><b>${d.from===me?'You → @'+d.to:'@'+d.from+' → You'}</b><p>${d.text}</p></div>`).join(''):'<div class="card">No messages yet</div>';}
+function renderNotifs(){document.getElementById('notifFeed').innerHTML=notifs.length?notifs.map(n=>`<div class="card">${n.text}</div>`).join(''):'<div class="card">No notifications yet</div>';}
 function boostPost(){if(!posts.length)return alert('Post first');if(coins<20)return alert('Need 20 coins');coins-=20;posts[0].boosted=true;save();updateUI();renderFeed();alert('Boosted! 🚀');}
 function viewStory(i){let s=stories[i];if(document.getElementById('ghostMode').checked){alert('Ghost Mode 👻\n'+s.text);}else alert('@'+s.user+': '+s.text);}
-function renderFeed(){let now=Date.now();stories=stories.filter(s=>now-s.time<24*60*60*1000);let sr=document.getElementById('storyRow');sr.innerHTML=stories.length?stories.map((s,i)=>'<div class="story" onclick="viewStory('+i+')"><div class="circle">'+s.text.slice(0,2)+'</div>@'+s.user+'</div>').join(''):'<p class="small">No stories yet</p>';let q=(document.getElementById('searchInput')?.value||"").toLowerCase();let f=document.getElementById('homeFeed');let list=posts.filter(p=>!q||p.text.toLowerCase().includes(q)||p.user.includes(q));f.innerHTML=list.length?list.map(p=>'<div class="card">'+(p.boosted?'<span class="gold">🚀 BOOSTED</span><br>':'')+'<div class="flex"><div class="ava">'+(p.user===me&&pic?'<img src="'+pic+'">':p.user[0].toUpperCase())+'</div><b>@'+p.user+'</b><span class="small">'+p.vibe+'</span></div><p>'+p.text+'</p><p><button onclick="likePost('+p.id+')" style="width:auto">❤️ '+(likes[p.id]||0)+'</button> <button onclick="commentPost('+p.id+')" style="width:auto;background:#eee;color:#000">💬 '+(p.comments?.length||0)+'</button></p>'+(p.comments?.map(c=>'<p class="small"><b>@'+c.user+'</b>: '+c.text+'</p>').join('')||'')+'</div>').join(''):'<div class="card">No posts yet</div>';}
-function renderExplore(){document.getElementById('exploreFeed').innerHTML='<div class="card"><b>Trending</b><br>🔥 Fire Vibe trending!</div>'+document.getElementById('homeFeed').innerHTML;}
-function renderProfile(){document.getElementById('profileName').innerText="@"+me+(premium?" 👑":"");document.getElementById('profileBio').innerText=localStorage.getItem('rauno_bio')||"No bio";updateUI();}
+function formatText(t){return t.replace(/#(\w+)/g,'<span class="hash" onclick="searchHash(\'$1\')">#$1</span>');}
+function searchHash(h){document.getElementById('searchInput').value='#'+h;show('explorePage');renderFeed();}
+function renderFeed(){let now=Date.now();stories=stories.filter(s=>s&&s.text&&now-s.time<24*60*60*1000);posts=posts.filter(p=>p&&p.text);let sr=document.getElementById('storyRow');sr.innerHTML=stories.length?stories.map((s,i)=>'<div class="story" onclick="viewStory('+i+')"><div class="circle">'+s.text.slice(0,2)+'</div>@'+s.user+'</div>').join(''):'<p class="small">No stories yet</p>';let q=(document.getElementById('searchInput')?.value||"").toLowerCase();let list=posts.filter(p=>{if(filter==='following'&&!following.includes(p.user)&&p.user!==me)return false;if(filter==='saved'&&!saved.includes(p.id))return false;if(filter==='polls'&&!p.poll)return false;if(!q)return true;return p.text.toLowerCase().includes(q)||p.user.includes(q);});let f=document.getElementById('homeFeed');f.innerHTML=list.length?list.map(p=>'<div class="card">'+(p.pinned?'<span class="gold">📌 PINNED</span><br>':'')+(p.boosted?'<span class="gold">🚀 BOOSTED</span><br>':'')+'<div class="flex"><div class="ava">'+(p.user===me&&pic?'<img src="'+pic+'">':(p.user||'U')[0].toUpperCase())+'</div><b>@'+p.user+(p.user===me&&premium?' ✅':'')+'</b><span class="small">'+(p.vibe||'')+'</span>'+(p.user!==me?`<button class="sm" onclick="followUser(\'${p.user}\')">${following.includes(p.user)?'Unfollow':'Follow'}</button>`:'')+'</div><p>'+formatText(p.text)+'</p>'+(p.img?`<img src="${p.img}" class="post-img">`:'')+(p.poll?`<div>${p.poll.map((opt,i)=>`<button class="sm" style="background:#eee;color:#000" onclick="vote(${p.id},${i})">${opt} (${Object.values(p.votes||{}).filter(v=>v===i).length})</button>`).join(' ')}</div>`:'')+`<p><button onclick="likePost(${p.id})" style="width:auto">❤️ ${likes[p.id]||0}</button> <button onclick="commentPost(${p.id})" style="width:auto;background:#eee;color:#000">💬 ${p.comments?.length||0}</button> <button onclick="repost(${p.id})" style="width:auto;background:#e8f5e9;color:#000">🔁 ${p.reposts||0}</button> <button onclick="savePost(${p.id})" style="width:auto;background:#fff3e0;color:#000">🔖</button> <button onclick="pinPost(${p.id})" style="width:auto;background:#eee;color:#000">📌</button></p>`+(p.comments?.map(c=>'<p class="small"><b>@'+c.user+'</b>: '+c.text+'</p>').join('')||'')+'</div>').join(''):'<div class="card">No posts yet - be first!</div>';}
+function renderExplore(){let tags={};posts.forEach(p=>{let m=p.text.match(/#\w+/g);if(m)m.forEach(t=>tags[t]=(tags[t]||0)+1);});document.getElementById('trendingBox').innerHTML='<div class="card"><b>🔥 Trending Hashtags</b><br>'+(Object.keys(tags).length?Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([t,c])=>`<span class="hash" onclick="searchHash('${t.slice(1)}')">${t} (${c})</span> `).join(''):'No hashtags yet')+'</div>';document.getElementById('exploreFeed').innerHTML=document.getElementById('homeFeed').innerHTML;}
+function renderProfile(){document.getElementById('profileName').innerText="@"+me+(premium?" ✅ 👑":"");document.getElementById('profileBio').innerText=localStorage.getItem('rauno_bio')||"No bio";updateUI();}
 function doLogout(){localStorage.removeItem('rauno_user');me="";show('loginPage');}
 let sc=localStorage.getItem('rauno_color');if(sc){document.documentElement.style.setProperty('--c',sc);document.getElementById('colorPick').value=sc;}
 if(me){updateUI();show('homePage');loadFromSupabase();}
