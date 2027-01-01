@@ -42,8 +42,89 @@ nav button{background:none;color:var(--txt);padding:14px;font-size:12px}
 .rowline{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #eee;gap:8px}
 .badge{background:#e41e3f;color:#fff;font-size:11px;padding:2px 7px;border-radius:10px}
 .dm-bubble{background:#e4e6eb;color:#111;padding:10px 13px;border-radius:18px 18px 18px 4px;margin:6px 0;max-width:85%}
-.dm-mine{background:#1877f2;color
-         <script>
+.dm-mine{background:#1877f2;color:#fff;border-radius:18px 18px 4px 18px;margin-left:auto;text-align:right}
+.report-card{border-left:5px solid #e41e3f}
+.dot{width:10px;height:10px;background:#00c853;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<header>RAUNO <span id="premiumBadge" style="display:none">PREMIUM 👑</span> <button onclick="toggleDark()" class="sm" style="float:right;background:#fff;color:#000;width:auto;padding:6px 11px">🌙</button></header>
+
+<div id="loginPage" class="page active">
+<h2>Welcome to Rauno ✨</h2>
+<p class="small">Login with Email + Password. Your phone can save it.</p>
+<input id="emailInput" type="email" placeholder="Email e.g you@gmail.com" autocomplete="email">
+<input id="usernameInput" placeholder="Username e.g odogwu" autocomplete="username">
+<input id="passwordInput" type="password" placeholder="Password (6+ letters)" autocomplete="current-password">
+<label class="small"><input type="checkbox" id="keepLogged" checked style="width:auto"> ✅ Keep me logged in (Save on this phone)</label>
+<button onclick="doSignup()">Create Account</button>
+<button onclick="doLogin()" class="blue">Login</button>
+<button class="ghost" onclick="doForgot()">Forgot Password? Send reset to my email</button>
+<p id="loginMsg" style="text-align:center"></p>
+<p class="small" style="text-align:center">CEO Account: Use your own email to login as CEO. CEO sees all Reports.</p>
+</div>
+
+<div id="homePage" class="page">
+<div class="flex"><div class="ava" id="myAva">R</div><div style="flex:1"><b id="welcomeText">Home</b><div class="small" id="coinText2">🪙 0 • <span class="dot"></span> Online</div></div><span id="coinText" class="pill">🪙 0</span><button onclick="goPremium()" class="sm" style="background:gold;color:#000">Premium 👑</button></div>
+<div class="story-row" id="storyRow"></div>
+<button onclick="addStory()" class="sm">+ Story</button> <label class="small"><input type="checkbox" id="ghostMode"> 👻 Ghost</label>
+<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 0"><button class="chip on" id="chip-all" onclick="setFilter('all')">All</button><button class="chip" id="chip-following" onclick="setFilter('following')">Following</button><button class="chip" id="chip-saved" onclick="setFilter('saved')">🔖 Saved</button><button class="chip" id="chip-polls" onclick="setFilter('polls')">📊 Polls</button></div>
+<div class="card">
+<div class="flex"><div class="ava" id="myAva2">R</div><textarea id="postInput" placeholder="What's happening? Use #hashtag" style="margin:0"></textarea></div>
+<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="chip" onclick="toggleExtra('photoRow')">📸 Photo</button><button class="chip" onclick="toggleExtra('pollRow')">📊 Poll</button><button class="chip" onclick="toggleExtra('vibeRow')">🔥 Vibe</button><button class="chip" onclick="toggleExtra('themeRow')">🎨 Theme</button></div>
+<div id="photoRow" style="display:none"><input type="file" id="postImgInput" accept="image/*"></div>
+<div id="pollRow" style="display:none"><input id="pollInput" placeholder="Poll? e.g Yes | No"></div>
+<div id="vibeRow" style="display:none"><select id="vibeSelect"><option>🔥 Fire</option><option>😂 Funny</option><option>❤️ Love</option><option>😎 Chill</option><option>💼 Hustle</option></select></div>
+<div id="themeRow" style="display:none"><input type="color" id="colorPick" value="#1877f2" onchange="changeColor()"></div>
+<button onclick="doPost()">Post • +10 🪙</button>
+</div>
+<div id="homeFeed"></div>
+<div class="card ad">📢 <b>SPONSORED</b><br>Your business here! <button onclick="alert('Contact @rauno to promote')">Promote</button></div>
+</div>
+
+<div id="explorePage" class="page"><h3>🔍 Explore</h3><input id="searchInput" placeholder="Search posts or @user..." oninput="renderFeed()"><div id="trendingBox"></div><div id="exploreFeed"></div></div>
+
+<div id="notifPage" class="page"><h3>🔔 Notifications</h3><div id="notifFeed"></div><button onclick="clearNotifs()">Clear</button></div>
+
+<div id="dmPage" class="page">
+<h3>💬 Message Box</h3>
+<div style="display:flex;gap:6px;overflow-x:auto"><button class="chip on" id="dmTab-msg" onclick="setDMTab('msg')">💬 Messages</button><button class="chip" id="dmTab-reports" onclick="setDMTab('reports')">🚨 Reports <span id="reportCountBadge" class="badge" style="display:none">0</span></button><button class="chip" id="dmTab-blocked" onclick="setDMTab('blocked')">🚫 Blocked</button><button class="chip" id="dmTab-ceo" onclick="setDMTab('ceo')">👑 CEO Panel</button></div>
+<div id="dmMsgView">
+<p class="small">Chat with anyone. You can send text, photo, emoji, voice note, reply, block, report.</p>
+<input id="dmTo" placeholder="To @username">
+<div style="display:flex;gap:6px"><input id="dmText" placeholder="Message..." style="flex:1"><button onclick="sendDM()" class="sm blue" style="padding:13px 18px">Send</button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" onclick="quickEmoji('😂')">😂</button><button class="chip" onclick="quickEmoji('❤️')">❤️</button><button class="chip" onclick="quickEmoji('🔥')">🔥</button><button class="chip" onclick="quickEmoji('😡')">😡</button><button class="chip" onclick="quickEmoji('🙏')">🙏</button><button class="chip" onclick="document.getElementById('dmImgInput').click()">📸 Photo</button><button class="chip" onclick="startVoice()">🎤 Voice</button></div>
+<input type="file" id="dmImgInput" accept="image/*" style="display:none" onchange="sendDMPhoto()">
+<div id="dmFeed"></div>
+</div>
+<div id="dmReportsView" style="display:none">
+<p class="small">CEO ONLY: All reported accounts appear here. Tap a report to take action: Warn / Ban / Delete Post / Dismiss.</p>
+<div id="reportsFeed"></div>
+</div>
+<div id="dmBlockedView" style="display:none"><div id="blockedFeed"></div></div>
+<div id="dmCeoView" style="display:none">
+<div class="card"><b>👑 CEO Panel - Rauno Control</b><p class="small">Total Users: <span id="ceoUsers">-</span> • Total Posts: <span id="ceoPosts">-</span> • Total Reports: <span id="ceoReports">-</span> • Banned: <span id="ceoBanned">-</span></p>
+<button onclick="loadCEO()" class="blue">Refresh CEO Data</button>
+<button onclick="alert('CEO: Type a username to warn. Use Reports tab to Warn/Ban.')" style="background:#f5a623;color:#000">How to take action? Tap Reports tab 👆</button>
+</div><div id="ceoList"></div>
+</div>
+</div>
+
+<div id="profilePage" class="page">
+<div class="flex"><div class="ava" id="profileAva" style="width:80px;height:80px;font-size:30px">R</div><div><h3 id="profileName" style="margin:0">Profile</h3><p id="profileBio" class="small"></p><p class="small" id="followStats" onclick="openFollowList()" style="cursor:pointer">Following: 0 • Followers: 0 - tap to view</p><p class="small" id="profileEmail"></p></div></div>
+<p><b>Profile Picture:</b></p><input type="file" id="picInput" accept="image/*" onchange="changePic()">
+<p><b>New Bio:</b></p><input id="editBio" placeholder="New bio"><button onclick="updateBio()">Update Profile</button>
+<p><b>Coins:</b> <span id="profileCoins"></span></p><button onclick="boostPost()">Boost Last Post 20 🪙</button>
+<button onclick="doLogout()" style="background:#666">Logout</button>
+</div>
+
+<div id="followModal" class="modal" onclick="if(event.target===this)closeFollowList()"><div class="sheet"><div class="flex" style="justify-content:space-between"><h3 id="followTitle">Followers</h3><button class="sm" onclick="closeFollowList()">X</button></div><div style="display:flex;gap:6px"><button class="chip on" id="tabFollowers" onclick="showFollowTab('followers')">Followers</button><button class="chip" id="tabFollowing" onclick="showFollowTab('following')">Following</button></div><div id="followList"></div></div></div>
+
+<div id="reportModal" class="modal" onclick="if(event.target===this)closeReport()"><div class="sheet"><h3>🚨 Report <span id="reportUserName"></span></h3><p class="small">Why are you reporting this account? Rauno CEO will see it.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip" onclick="setReportCat('Spam')">Spam</button><button class="chip" onclick="setReportCat('Scam')">Scam / Fraud</button><button class="chip" onclick="setReportCat('Harassment')">Harassment</button><button class="chip" onclick="setReportCat('Fake Account')">Fake Account</button><button class="chip" onclick="setReportCat('Nudity')">Nudity</button><button class="chip" onclick="setReportCat('Other')">Other</button></div><p class="small">Category: <b id="reportCatText">Other</b></p><textarea id="reportReason" placeholder="Type reason here... e.g He is scamming people, he insulted me..."></textarea><button onclick="submitReport()" class="red">Submit Report to Rauno CEO</button><button onclick="closeReport()" style="background:#eee;color:#111">Cancel</button></div></div>
+
+<div id="postMenuModal" class="modal" onclick="if(event.target===this)closePostMenu()"><div class="sheet"><h3 id="postMenuTitle">Post Options</h3><button onclick="reportFromMenu()">🚨 Report this user</button><button onclick="blockFromMenu()" style="background:#e41e3f">🚫 Block this user</button><button onclick="copyPostLink()" style="background:#eee;color:#111">🔗 Copy Post Link</button><button onclick="closePostMenu()" style="background:#eee;color:#111">Cancel</button></div></div>
+
+<nav><button onclick="show('homePage')">🏠 Home</button><button onclick="show('explorePage')">🔍 Explore</button><button onclick="show('notifPage')">🔔 Notif <span id="notifCount"></span></button><button onclick="show('dmPage')">💬 Messages</button><button onclick="show('profilePage')">👤 Profile</button></nav><script>
 const SUPABASE_URL = "https://fcnsdnwzdopcjcokevfb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_CPdI9jXUxUKpUVL16lfZog_FUGYhBFK";
 let supabaseClient=null; try{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
@@ -86,4 +167,41 @@ function changePic(){let f=document.getElementById('picInput').files[0];if(!f)re
 function updateBio(){let b=document.getElementById('editBio').value.trim();localStorage.setItem('rauno_bio',b);renderProfile();alert('Bio updated!');}
 async function addStory(){let t=prompt('Story text:');if(!t)return;stories.unshift({user:me,text:t,time:Date.now()});if(supabaseClient){try{await supabaseClient.from('stories').insert({username:me,text:t});}catch(e){}}save();renderFeed();}
 async function doPost(){let t=document.getElementById('postInput').value.trim();let vibe=document.getElementById('vibeSelect').value;let poll=document.getElementById('pollInput').value.trim();if(!t)return alert('Type something');let img="";let f=document.getElementById('postImgInput').files[0];if(f){img=await new Promise(res=>{let r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f);});}let newPost={id:Date.now(),user:me,text:t,vibe:vibe,img:img,poll:poll?poll.split('|').map(s=>s.trim()):null,votes:{},time:Date.now(),comments:[],reposts:0};posts.unshift(newPost);if(supabaseClient){try{await supabaseClient.from('posts').insert({username:me,text:t,vibe:vibe});}catch(e){}}coins+=10;save();updateUI();document.getElementById('postInput').value="";document.getElementById('pollInput').value="";if(document.getElementById('postImgInput'))document.getElementById('postImgInput').value="";loadFromSupabase();renderFeed();}
-async function loadFromSupabase(){if(!supabaseClient)return;try{let d=await supabaseClient.from('posts').select('*').order('created_at',{ascending:false}).limit(50);if(d.data&&d.data.length){let supa=d.data.filter(p=>p.text).map(p=>({id:p.id,user:p.username||'user',text:p.text,vibe:p.vibe||'🔥 Fire',time:new Date(p.created_at).getTime(),comments:[],reposts:0}));let localOnly=posts.filter(p=>p.id>1000000000000);posts=[...localOnly,...supa].filter((v,i,a)=>a.findIndex(x=>x.text===v.text&&x.user===v.user)===i);save();renderFeed();}let s=await supabaseClient.from('stories').select('*').order('created_at',{ascending:false});if(s.data){stories=s.data.filter(x=>x.text&&Date.now()-new Date(x.created_at
+async function loadFromSupabase(){if(!supabaseClient)return;try{let d=await supabaseClient.from('posts').select('*').order('created_at',{ascending:false}).limit(50);if(d.data&&d.data.length){let supa=d.data.filter(p=>p.text).map(p=>({id:p.id,user:p.username||'user',text:p.text,vibe:p.vibe||'🔥 Fire',time:new Date(p.created_at).getTime(),comments:[],reposts:0}));let localOnly=posts.filter(p=>p.id>1000000000000);posts=[...localOnly,...supa].filter((v,i,a)=>a.findIndex(x=>x.text===v.text&&x.user===v.user)===i);save();renderFeed();}let s=await supabaseClient.from('stories').select('*').order('created_at',{ascending:false});if(s.data){stories=s.data.filter(x=>x.text&&Date.now()-new Date(x.created_at).getTime()<24*60*60*1000).map(x=>({user:x.username,text:x.text,time:new Date(x.created_at).getTime()}));save();renderFeed();}let rep=await supabaseClient.from('reports').select('*').order('created_at',{ascending:false});if(rep.data&&rep.data.length){reports=rep.data.map(r=>({id:r.id,reported:r.reported_user,reporter:r.reporter,reason:r.reason,category:r.category||'Other',status:r.status||'pending',time:new Date(r.created_at).getTime()}));save();updateUI();}}catch(e){}}
+function likePost(id){let p=posts.find(x=>x.id===id);if(!p)return;let idx=likedByMe.indexOf(id);if(idx>=0){likedByMe.splice(idx,1);likes[id]=Math.max(0,(likes[id]||1)-1);coins=Math.max(0,coins-2);}else{likedByMe.push(id);likes[id]=(likes[id]||0)+1;coins+=2;if(p.user!==me)addNotif(`@${me} liked your post`);}save();updateUI();renderFeed();}
+function commentPost(id){let c=prompt('Comment:');if(!c)return;let p=posts.find(x=>x.id===id);if(!p.comments)p.comments=[];p.comments.push({user:me,text:c});if(p.user!==me)addNotif(`@${me} commented: ${c}`);save();renderFeed();}
+function repost(id){let p=posts.find(x=>x.id===id);posts.unshift({id:Date.now(),user:me,text:'🔁 Reposted @'+p.user+': '+p.text,vibe:p.vibe,time:Date.now(),comments:[]});save();renderFeed();alert('Reposted!');}
+function savePost(id){if(saved.includes(id)){saved=saved.filter(x=>x!==id);alert('Unsaved');}else{saved.push(id);alert('Saved 🔖');}save();renderFeed();}
+function followUser(u){if(u===me)return;if(following.includes(u)){following=following.filter(x=>x!==u);}else{following.push(u);addNotif(`You followed @${u}`);}save();renderFeed();renderFollowList();updateUI();}
+function openFollowList(){showFollowTab('followers');document.getElementById('followModal').classList.add('open');}
+function closeFollowList(){document.getElementById('followModal').classList.remove('open');}
+function showFollowTab(tab){followTab=tab;document.getElementById('tabFollowers').classList.toggle('on',tab==='followers');document.getElementById('tabFollowing').classList.toggle('on',tab==='following');document.getElementById('followTitle').innerText=tab==='followers'?'Followers ('+followers.length+')':'Following ('+following.length+')';renderFollowList();}
+function renderFollowList(){let list=followTab==='followers'?followers:following;document.getElementById('followList').innerHTML=list.length?list.map(u=>`<div class="rowline"><div class="flex"><div class="ava">${u[0].toUpperCase()}</div><b>@${u}</b></div><button class="sm" onclick="followUser('${u}')">${following.includes(u)?'Unfollow':'Follow'}</button></div>`).join(''):'<p class="small">No '+followTab+' yet.</p>';}
+function vote(id,idx){let p=posts.find(x=>x.id===id);if(!p.votes)p.votes={};if(p.votes[me]!==undefined)return alert('Already voted');p.votes[me]=idx;save();renderFeed();}
+function pinPost(id){let p=posts.find(x=>x.id===id);posts=posts.filter(x=>x.id!==id);posts.unshift({...p,pinned:true});save();renderFeed();alert('Pinned 📌');}
+// --- REPORT + BLOCK + POST MENU ---
+function openPostMenu(id,user){menuPostId=id;menuUser=user;document.getElementById('postMenuTitle').innerText='@'+user+' - Options';document.getElementById('postMenuModal').classList.add('open');}
+function closePostMenu(){document.getElementById('postMenuModal').classList.remove('open');}
+function reportFromMenu(){closePostMenu();openReport(menuUser);}
+function blockFromMenu(){closePostMenu();blockUser(menuUser);}
+function copyPostLink(){closePostMenu();alert('Link copied: rauno.app/post/'+menuPostId);}
+function openReport(user){if(!user)return;reportTarget=user;reportCat="Other";document.getElementById('reportUserName').innerText="@"+user;document.getElementById('reportCatText').innerText="Other";document.getElementById('reportReason').value="";document.getElementById('reportModal').classList.add('open');}
+function closeReport(){document.getElementById('reportModal').classList.remove('open');}
+function setReportCat(c){reportCat=c;document.getElementById('reportCatText').innerText=c;}
+async function submitReport(){let reason=document.getElementById('reportReason').value.trim();if(!reason)return alert('Type reason why you are reporting');let rep={id:Date.now(),reported:reportTarget,reporter:me,reason:reason,category:reportCat,status:'pending',time:Date.now()};reports.unshift(rep);if(supabaseClient){try{await supabaseClient.from('reports').insert({reported_user:reportTarget,reporter:me,reason:reason,category:reportCat});}catch(e){}}save();updateUI();closeReport();alert('Report sent to Rauno CEO ✅ Thank you. CEO will review @'+reportTarget);addNotif('Your report on @'+reportTarget+' was sent to CEO');}
+function renderReports(){document.getElementById('reportsFeed').innerHTML=reports.length?reports.map(r=>`<div class="card report-card"><b>🚨 @${r.reported}</b> <span class="small">reported by @${r.reporter} • ${r.category} • ${r.status}</span><p>${r.reason}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm orange" onclick="ceoWarn('${r.reported}',${r.id})">⚠️ Warn</button><button class="sm red" onclick="ceoBan('${r.reported}',${r.id})">🚫 Ban</button><button class="sm" onclick="ceoDeletePost('${r.reported}',${r.id})">🗑️ Delete Post</button><button class="sm green" onclick="ceoDismiss(${r.id})">✅ Dismiss</button></div></div>`).join(''):'<div class="card">No reports yet. Good - Rauno is clean ✨</div>';}
+async function ceoWarn(user,id){let msg=prompt('Warning message to @'+user+':','You got a warning from Rauno CEO. Please follow rules.');if(msg===null)return;dms.unshift({from:'Rauno CEO',to:user,text:'⚠️ WARNING: '+msg,time:Date.now()});let r=reports.find(x=>x.id===id);if(r)r.status='warned';if(supabaseClient){try{await supabaseClient.from('reports').update({status:'warned'}).eq('id',id);}catch(e){}}save();renderReports();alert('Warning sent to @'+user);}
+async function ceoBan(user,id){if(!confirm('Ban @'+user+'? They will not be able to login.'))return;if(!banned.includes(user))banned.push(user);let r=reports.find(x=>x.id===id);if(r)r.status='banned';if(supabaseClient){try{await supabaseClient.from('reports').update({status:'banned'}).eq('id',id);}catch(e){}}save();renderReports();loadCEO();alert('@'+user+' BANNED 🚫');}
+async function ceoDeletePost(user,id){posts=posts.filter(p=>p.user!==user);let r=reports.find(x=>x.id===id);if(r)r.status='post deleted';save();renderReports();renderFeed();alert('Posts of @'+user+' deleted 🗑️');}
+async function ceoDismiss(id){let r=reports.find(x=>x.id===id);if(r)r.status='dismissed';if(supabaseClient){try{await supabaseClient.from('reports').update({status:'dismissed'}).eq('id',id);}catch(e){}}save();renderReports();alert('Report dismissed');}
+function blockUser(user){if(user===me)return;if(blocked.includes(user)){blocked=blocked.filter(x=>x!==user);alert('Unblocked @'+user);}else{blocked.push(user);alert('Blocked @'+user+' 🚫 You will not see their posts or messages.');}save();renderBlocked();renderFeed();}
+function renderBlocked(){document.getElementById('blockedFeed').innerHTML=blocked.length?blocked.map(u=>`<div class="card"><div class="flex"><div class="ava">${u[0].toUpperCase()}</div><b>@${u}</b><button class="sm" onclick="blockUser('${u}')">Unblock</button></div></div>`).join(''):'<div class="card">No blocked users</div>';}
+function loadCEO(){document.getElementById('ceoUsers').innerText=new Set([...posts.map(p=>p.user),me]).size;document.getElementById('ceoPosts').innerText=posts.length;document.getElementById('ceoReports').innerText=reports.length;document.getElementById('ceoBanned').innerText=banned.length;document.getElementById('ceoList').innerHTML=reports.slice(0,5).map(r=>`<div class="card report-card"><b>@${r.reported}</b> - ${r.reason} <span class="small">(${r.status})</span></div>`).join('')||'<p class="small">No reports</p>';updateUI();}
+// --- DM FEATURES ---
+function quickEmoji(e){document.getElementById('dmText').value+=e;}
+function startVoice(){alert('🎤 Voice Note: Hold to record - coming in next update. For now type your message.');}
+function sendDMPhoto(){let f=document.getElementById('dmImgInput').files[0];let to=document.getElementById('dmTo').value.trim().replace('@','');if(!to)return alert('Enter To @username first');if(!f)return;let r=new FileReader();r.onload=e=>{dms.unshift({from:me,to:to,text:'📸 Photo',img:e.target.result,time:Date.now()});save();renderDMs();};r.readAsDataURL(f);}
+function sendDM(){let to=document.getElementById('dmTo').value.trim().replace('@','');let t=document.getElementById('dmText').value.trim();if(!to||!t)return alert('Enter user + message');if(blocked.includes(to))return alert('You blocked @'+to+' - unblock first');dms.unshift({from:me,to:to,text:t,time:Date.now()});document.getElementById('dmText').value="";save();renderDMs();}
+function replyDM(i){let d=dms[i];document.getElementById('dmTo').value=d.from===me?d.to:d.from;document.getElementById('dmText').value='Reply to: '+d.text.slice(0,30)+' - ';document.getElementById('dmText').focus();}
+function deleteDM(i){if(!confirm('Delete this message?'))return;dms.splice(i,1);save();renderDMs();}
+function renderDMs(){let myDms=dms.filter(d=>d.from===me||d.to===me);document.getElementById('dmFeed').innerHTML=myDms.length?myDms.map((d,i)=>{let idx=dms.indexOf(d);return `<div class="dm-bubble ${d.from===me?'dm-mine':''}"><b>${d.from===me?'You → @'+d.to:'@'+d.from}</b><p 
