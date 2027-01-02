@@ -360,5 +360,53 @@ document.addEventListener('DOMContentLoaded', function(){
   });
 });
   </script>
+  <script>
+// FIX 5B - No Cover, Edit Profile, Story Menu
+function saveProfile(){
+  var name = prompt("Your Name (leave blank to keep):", localStorage.getItem('rauno_name')||'Odogwu');
+  var bio = prompt("Your Bio (can leave blank):", localStorage.getItem('rauno_bio')||'');
+  var dob = prompt("Date of Birth (can leave blank):", localStorage.getItem('rauno_dob')||'');
+  var city = prompt("City (can leave blank):", localStorage.getItem('rauno_city')||'');
+  var country = prompt("Country (can leave blank):", localStorage.getItem('rauno_country')||'');
+  var gender = prompt("Male / Female / Other (can leave blank):", localStorage.getItem('rauno_gender')||'');
+  var edu = prompt("Graduate or Not Graduate? (can leave blank):", localStorage.getItem('rauno_edu')||'');
+  var work = prompt("Employed or Self Employed? (can leave blank):", localStorage.getItem('rauno_work')||'');
+  if(name) localStorage.setItem('rauno_name',name);
+  localStorage.setItem('rauno_bio',bio||''); localStorage.setItem('rauno_dob',dob||'');
+  localStorage.setItem('rauno_city',city||''); localStorage.setItem('rauno_country',country||'');
+  localStorage.setItem('rauno_gender',gender||''); localStorage.setItem('rauno_edu',edu||'');
+  localStorage.setItem('rauno_work',work||'');
+  alert("Profile saved! Refresh to see.");
+  location.reload();
+}
+function openStoryMenu(){
+  var c = prompt("Story - Type: 1=Picture  2=Video  3=Write Post\nEnter 1, 2 or 3:");
+  if(c==='1') alert("Choose Picture - tap to pick from gallery (next fix will add gallery)");
+  if(c==='2') alert("Choose Video - tap to pick / record video (next fix will add video)");
+  if(c==='3'){ var t=prompt("Write your Story:"); if(t) alert("Story posted: "+t); }
+}
+function changeProfilePic(){
+  alert("Tap to choose your profile picture from gallery - next fix will add gallery picker");
+}
+// Remove Cover + Add Edit Button
+document.addEventListener('DOMContentLoaded', function(){
+  // Hide cover - Rauno has NO cover, different from Facebook
+  document.querySelectorAll('div').forEach(function(d){
+    if(d.innerText && d.innerText.includes('Change Cover')) d.style.display='none';
+    if(d.innerText && d.innerText.includes('RAUNO') && d.innerText.includes('CEO')) d.style.display='none';
+  });
+  // Connect Story + Profile
+  document.querySelectorAll('div').forEach(function(d){
+    if(d.innerText && d.innerText.includes('Create Story')) d.onclick = openStoryMenu;
+  });
+});
+</script>
+
+<!-- EDIT PROFILE BUTTON - paste this inside profilePage after Avatar -->
+<div style="text-align:center; margin:10px;">
+  <button onclick="saveProfile()" style="background:#FFD700; color:#000; padding:10px 20px; border:none; border-radius:20px; font-weight:800;">✏️ Edit Profile</button>
+  <button onclick="changeProfilePic()" style="background:#111; color:#FFD700; padding:10px 20px; border:1px solid #FFD700; border-radius:20px; font-weight:800; margin-left:8px;">📷 Change Profile Pic</button>
+  <button onclick="alert('Settings: Change Name, Bio, Password, Dark Mode, Story View Normal/Anonymous, Logout')" style="background:#111; color:#fff; padding:10px 20px; border:1px solid #555; border-radius:20px; margin-left:8px;">⚙️ Settings</button>
+</div>
 </body>
 </html>
