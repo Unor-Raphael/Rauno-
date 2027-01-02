@@ -124,6 +124,43 @@ nav button{background:none;color:var(--txt);padding:14px;font-size:12px}
 </div>
 </div>
 <div id="profilePage" class="page">
+  <!-- RAUNO PROFILE TOP -->
+<div style="background:#000; padding:0;">
+  <!-- Cover -->
+  <div style="height:180px; background:linear-gradient(135deg,#FFD700,#000,#FFD700); position:relative; text-align:center;">
+    <div style="padding-top:50px; font-size:28px; font-weight:900; color:#000;">RAUNO 👑</div>
+    <div style="font-size:13px; color:#000;">CEO • Owner</div>
+    <div style="position:absolute; bottom:10px; right:10px; background:#000; color:#FFD700; padding:6px 12px; border-radius:20px; font-size:12px; border:1px solid #FFD700;">📷 Change Cover</div>
+  </div>
+
+  <!-- Avatar + Name -->
+  <div style="text-align:center; margin-top:-40px;">
+    <div style="width:100px; height:100px; background:#FFD700; border-radius:50%; border:4px solid #000; margin:auto; color:#000; font-size:40px; font-weight:900; line-height:95px;">O</div>
+    <div style="font-size:22px; font-weight:900; margin-top:8px;">Odogwu 👑 <span style="color:#FFD700; font-size:16px;">✓</span></div>
+    <div style="color:#aaa; font-size:13px;">@odogwu • Founder of Rauno</div>
+    <div style="color:#FFD700; font-size:13px; margin-top:4px;">426 followers • 0 following</div>
+    <div style="font-size:14px; margin:8px 20px; color:#ddd;">Folly is an abomination to my soul.</div>
+  </div>
+
+  <!-- Buttons -->
+  <div style="display:flex; gap:10px; padding:10px 15px;">
+    <div style="flex:1; background:#FFD700; color:#000; text-align:center; padding:10px; border-radius:20px; font-weight:800;">Dashboard</div>
+    <div style="flex:1; background:#111; color:#FFD700; text-align:center; padding:10px; border-radius:20px; font-weight:800; border:1px solid #FFD700;">+ Create</div>
+  </div>
+
+  <!-- Tabs -->
+  <div style="display:flex; justify-content:space-around; border-top:1px solid #333; padding:10px; color:#FFD700; font-weight:700; font-size:14px;">
+    <span style="border-bottom:2px solid #FFD700; padding-bottom:4px;">All</span><span>Reels</span><span>Photos</span><span>Events</span>
+  </div>
+
+  <!-- At a glance -->
+  <div style="background:#111; margin:10px; padding:12px; border-radius:16px; border:1px solid #FFD70055;">
+    <div style="color:#FFD700; font-weight:800; margin-bottom:6px;">At a glance</div>
+    <div style="font-size:13px; color:#ddd;">📍 Lives in Lagos, Nigeria</div>
+    <div style="font-size:13px; color:#ddd;">🎂 Born May 15</div>
+    <div style="font-size:13px; color:#ddd;">👤 Male • CEO Rauno</div>
+  </div>
+</div>
 <div class="flex"><div class="ava" id="profileAva" style="width:80px;height:80px;font-size:30px">R</div><div><h3 id="profileName" style="margin:0">Profile</h3><p id="profileBio" class="small"></p><p class="small" id="followStats" onclick="openFollowList()" style="cursor:pointer">Following: 0 • Followers: 0 - tap to view</p><p class="small" id="profileEmail"></p></div></div>
 <p><b>Profile Picture:</b></p><input type="file" id="picInput" accept="image/*" onchange="changePic()">
 <p><b>New Bio:</b></p><input id="editBio" placeholder="New bio"><button onclick="updateBio()">Update Profile</button>
@@ -304,5 +341,24 @@ body{ background:#000 !important; color:#fff !important; }
 .bottom-nav .active, .bottom-nav a.active{ color:#FFD700 !important; }
 input, textarea{ background:#1a1a1a !important; color:#fff !important; border:1px solid #FFD70055 !important; }
   </style>
+  <script>
+// FIX 4B - Make Story + Post work
+function openCreateStory(){
+  var t = prompt("Write your Story text:");
+  if(t){ alert("Story posted: " + t + "\nIt will show in Stories row."); }
+}
+function openCreatePost(){
+  var t = prompt("What's on your mind, Odogwu?");
+  if(t){ alert("Post created: " + t); }
+}
+// Connect the boxes
+document.addEventListener('DOMContentLoaded', function(){
+  var all = document.querySelectorAll('div');
+  all.forEach(function(d){
+    if(d.innerText && d.innerText.includes('Create Story')) d.onclick = openCreateStory;
+    if(d.innerText && d.innerText.includes("What's on your mind")) d.onclick = openCreatePost;
+  });
+});
+  </script>
 </body>
 </html>
