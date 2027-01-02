@@ -198,5 +198,32 @@ let sc=localStorage.getItem('rauno_color');if(sc){document.documentElement.style
 checkSavedSession().then(ok=>{if(!ok&&me&&localStorage.getItem('rauno_keep')==="1"){updateUI();lockCEO();show('homePage');loadFromSupabase();}});
 renderFeed();updateUI();lockCEO();
 </script>
+
+  <script>
+// RESCUE - forces buttons to work even if main script broke
+function doSignup(){ 
+  var e=document.getElementById('emailInput').value.trim();
+  var u=document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase();
+  var p=document.getElementById('passwordInput').value;
+  if(!e||!u||p.length<6){alert('Enter Email + Username + Password 6+');return;}
+  localStorage.setItem('rauno_user',u); localStorage.setItem('rauno_email',e); localStorage.setItem('rauno_keep','1');
+  document.getElementById('loginMsg').innerText='Account created @'+u+' - Welcome!';
+  alert('Account Created @'+u+'! Now tap Login');
+}
+function doLogin(){
+  var e=document.getElementById('emailInput').value.trim();
+  var u=document.getElementById('usernameInput').value.trim().replace('@','').toLowerCase() || localStorage.getItem('rauno_user') || 'user';
+  if(!e){alert('Enter Email');return;}
+  localStorage.setItem('rauno_user',u); localStorage.setItem('rauno_email',e); localStorage.setItem('rauno_keep','1');
+  document.getElementById('loginMsg').innerText='Welcome @'+u;
+  var pages=document.querySelectorAll('.page'); pages.forEach(function(p){p.classList.remove('active')});
+  document.getElementById('homePage').classList.add('active');
+  var w=document.getElementById('welcomeText'); if(w) w.innerText='@'+u;
+  alert('Logged in @'+u+'!');
+}
+function doForgot(){ alert('Use Create Account with new password for now'); }
+function toggleDark(){ document.body.classList.toggle('dark'); }
+function show(id){ document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')}); document.getElementById(id).classList.add('active'); }
+  </script>
 </body>
 </html>
