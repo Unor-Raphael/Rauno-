@@ -59,6 +59,34 @@ nav button{background:none;color:var(--txt);padding:14px;font-size:12px}
 <p id="loginMsg" style="text-align:center"></p>
 </div>
 <div id="homePage" class="page">
+  <!-- RAUNO HOME TOP -->
+<div style="padding:10px; background:#000;">
+  <!-- Stories Row -->
+  <div style="display:flex; gap:10px; overflow-x:auto; padding:5px;">
+    <div style="min-width:110px; height:180px; background:#111; border:2px solid #FFD700; border-radius:18px; text-align:center; padding:10px; box-shadow:0 0 12px #FFD70066;">
+      <div style="font-size:30px;">➕</div>
+      <div style="margin-top:90px; font-size:13px; color:#FFD700; font-weight:700;">Create Story</div>
+      <div style="font-size:12px;">@you</div>
+    </div>
+    <div style="min-width:110px; height:180px; background:linear-gradient(#333,#000); border:2px solid #FFD700; border-radius:18px; text-align:center; padding:10px;">
+      <div style="width:35px;height:35px;background:#FFD700;border-radius:50%;margin:auto;color:#000;font-weight:900;line-height:35px;">O</div>
+      <div style="margin-top:90px; font-size:13px;">Odogwu</div>
+    </div>
+    <div style="min-width:110px; height:180px; background:linear-gradient(#222,#000); border:2px solid #FFD700; border-radius:18px; text-align:center; padding:10px;">
+      <div style="width:35px;height:35px;background:#fff;border-radius:50%;margin:auto;color:#000;font-weight:900;line-height:35px;">R</div>
+      <div style="margin-top:90px; font-size:13px;">Rauno Fan</div>
+    </div>
+  </div>
+
+  <!-- What's On Your Mind -->
+  <div style="background:#111; border:1px solid #FFD70055; border-radius:16px; padding:12px; margin-top:12px; display:flex; gap:10px; align-items:center;">
+    <div style="width:40px;height:40px;background:#FFD700;border-radius:50%;color:#000;font-weight:900;text-align:center;line-height:40px;">O</div>
+    <input placeholder="What's on your mind, Odogwu?" style="flex:1; background:#1a1a1a; border:none; border-radius:20px; padding:10px; color:#fff;">
+  </div>
+  <div style="display:flex; justify-content:space-around; margin-top:10px; font-size:13px; color:#FFD700;">
+    <span>📷 Photo</span><span>🎥 Video</span><span>🎉 Feeling</span>
+  </div>
+</div>
 <div class="flex"><div class="ava" id="myAva">R</div><div style="flex:1"><b id="welcomeText">Home</b><div class="small" id="coinText2">🪙 0 • <span class="dot"></span> Online</div></div><span id="coinText" class="pill">🪙 0</span><button onclick="goPremium()" class="sm" style="background:gold;color:#000">Premium 👑</button></div>
 <div class="story-row" id="storyRow"></div>
 <button onclick="addStory()" class="sm">+ Story</button> <label class="small"><input type="checkbox" id="ghostMode"> 👻 Ghost</label>
