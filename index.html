@@ -245,5 +245,24 @@ function doLogout(){
   alert('Logged out');
 }
   </script>
+  <script>
+// FIX 2 - Remember Night Mode
+(function(){
+  // 1. On load, check what you chose before
+  if(localStorage.getItem('rauno_dark')==='1'){
+    document.body.classList.add('dark');
+  }
+})();
+// 2. Replace old toggle
+function toggleDark(){
+  document.body.classList.toggle('dark');
+  // Save your choice
+  if(document.body.classList.contains('dark')){
+    localStorage.setItem('rauno_dark','1');
+  } else {
+    localStorage.setItem('rauno_dark','0');
+  }
+}
+  </script>
 </body>
 </html>
