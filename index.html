@@ -225,5 +225,25 @@ function doForgot(){ alert('Use Create Account with new password for now'); }
 function toggleDark(){ document.body.classList.toggle('dark'); }
 function show(id){ document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')}); document.getElementById(id).classList.add('active'); }
   </script>
+  <script>
+// FIX 1 - Stay logged in on refresh
+(function(){
+  var u = localStorage.getItem('rauno_user');
+  var keep = localStorage.getItem('rauno_keep');
+  // If we logged in before and didn't logout, go straight to Home
+  if(u && keep==='1'){
+    var pages=document.querySelectorAll('.page'); pages.forEach(function(p){p.classList.remove('active')});
+    var home=document.getElementById('homePage'); if(home) home.classList.add('active');
+    var w=document.getElementById('welcomeText'); if(w) w.innerText='@'+u;
+  }
+})();
+function doLogout(){
+  localStorage.removeItem('rauno_keep');
+  localStorage.removeItem('rauno_user');
+  var pages=document.querySelectorAll('.page'); pages.forEach(function(p){p.classList.remove('active')});
+  document.getElementById('loginPage').classList.add('active');
+  alert('Logged out');
+}
+  </script>
 </body>
 </html>
